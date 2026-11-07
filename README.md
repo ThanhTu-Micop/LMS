@@ -218,7 +218,7 @@ Tất cả JSP và tag dùng chung đã biên dịch bằng Tomcat `JspC` (16 fi
 
 ## 7. Tài liệu liên quan
 
-- `docs/class-design.md` — báo cáo mục III–VI: class diagram, bảng class/abstract class, overloading/overriding/inheritance, 3-tier, package và interface design.
+- `docs/class-design.md` - báo cáo mục III-VI: class diagram, bảng class/abstract class, overloading/overriding/inheritance, access control, encapsulation/inheritance/polymorphism, 3-tier, package và interface design.
 - `docs/database-design.md` — ERD, bảng, ràng buộc, invariant, indexes, seed, SQLState mapping.
 - `docs/runtime-toolchain-audit.md` — môi trường, công cụ, bằng chứng kiểm chứng độc lập.
 - `docs/java-concepts-mapping.md` — ánh xạ khái niệm Java với mã nguồn (`file:dòng`) và chỉ dẫn trả lời khi dạy hỏi.

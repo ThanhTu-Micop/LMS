@@ -1,6 +1,6 @@
 # Class Design — Library Management System
 
-> **Report scope:** Sections III–VI of the project report (Class Design, 3-Tier Model, Package Design, Interface Design).
+> **Report scope:** Sections III–VI of the project report (Class Design including access control and OOP features, 3-Tier Model, Package Design, Interface Design).
 >
 > **Source basis:** current `src/main/java` tree — 39 production Java files: 9 model classes, 4 criteria classes, 3 enums, 9 DAO interfaces, 9 JDBC DAOs, 2 shared JDBC support classes, 2 config classes, and 1 exception class. The class diagram and tables below describe implemented code only. Controller, Service, filter, and build classes are Person 2 scope and are marked as **not implemented** where relevant.
 >
@@ -479,6 +479,8 @@ The table covers the model, criteria, enum, configuration, exception, and JDBC i
 | 29 | `JdbcCategoryDAO` | `public class extends AbstractNamedEntityDAO<Category> implements CategoryDAO`; no instance fields | No instance fields | Public no-arg constructor; `protected` overrides `mapRow`, `setId`, `getId`, `getName` | Category DAO. Passes `caseInsensitiveName = true`, matching the unique lower-name index. |
 | 30 | `JdbcPublisherDAO` | `public class extends AbstractNamedEntityDAO<Publisher> implements PublisherDAO`; no instance fields | No instance fields | Public no-arg constructor; `protected` overrides `mapRow`, `setId`, `getId`, `getName` | Publisher DAO. Inherits the shared reference-table behavior. |
 
+Table 2 shows the detailed design of all 30 production classes. The model and criteria classes keep their state private and expose accessors; the JDBC DAOs are stateless apart from their SQL constants, with `JdbcDashboardDAO.loanDao` as the only dependency field; `AppConfig` and `DatabaseConnection` are final utility classes, and `DataAccessException` is the unchecked exception type. The two abstract classes appear again in Table 3 because their abstract hooks and shared concrete algorithms need a separate explanation.
+
 #### Table 3. Details of Abstract Classes
 
 | No | Abstract Class | Abstract methods | Concrete methods | Description |
@@ -718,6 +720,171 @@ public class JdbcCategoryDAO
 ```
 
 `JdbcCategoryDAO` reuses `findById`, `search`, `insert`, `update`, `delete`, and `nameExists` from the base class. It is also a `CategoryDAO`, so it can be injected wherever the interface is required.
+
+### 4. Access Control
+
+Java access control is applied at four levels in this project: data (fields), methods, classes, and packages. Tables 4 and 5 (the guideline's Table X1 and X2) give the field- and method-level detail required by the report template; Section V explains the package boundaries. In this report, **package-private** means Java's default access (no modifier).
+
+#### Table 4. Data Access Control
+
+| No | Data | Class | Modifier | Description |
+|---:|---|---|---|---|
+| 1 | `bookId`, `isbn`, `title`, `publisherId`, `categoryId`, `publicationYear`, `createdAt`; display projections `publisherName`, `categoryName`, `authors`, `availableCopies` | `Book` | `private` | Only `Book` methods touch the fields. Other packages use public getters/setters; JDBC mappers populate the object through those setters. |
+| 2 | `content`, `totalElements`, `totalPages`, `page`, `size` | `Page<T>` | `private final` | Page metadata is immutable after construction. The constructor copies the content into an unmodifiable list, so callers cannot change the page through the returned `List`. |
+| 3 | `page`, `size` | `PageCriteria` | `private` | Subclasses inherit the pagination behavior, not direct field access. Public setters clamp the values before storing them. |
+| 4 | `table`, `idColumn`, `entityLabel`, `caseInsensitiveName` | `AbstractNamedEntityDAO<T>` | `private final` | SQL metadata is fixed by the subclass constructor through `super(...)` and cannot be changed later. |
+| 5 | `loanDao` | `JdbcDashboardDAO` | `private final` | Composition detail used by `getStats`; there is no setter, so the dependency cannot be swapped after construction. |
+| 6 | `sqlState` | `DataAccessException` | `private final` | Diagnostic state is exposed only through `getSqlState()`; it cannot be reassigned. |
+| 7 | `DEFAULT_URL`, `DEFAULT_USER`, `ENV_URL`, `ENV_USER`, `ENV_PASSWORD`, `ENV_CONFIG` | `DatabaseConnection` | `private static final` | Connection defaults and environment-variable names are internal. No password constant exists; the password is loaded at runtime from outside the workspace. |
+| 8 | `SQLSTATE_UNIQUE_VIOLATION`, `SQLSTATE_FOREIGN_KEY_VIOLATION`, `SQLSTATE_CHECK_VIOLATION`, `LOAN_PERIOD_DAYS`, `DEFAULT_PAGE_SIZE`, `MAX_PAGE_SIZE`, `DEFAULT_PAGE` | `AppConfig` | `public static final` | Shared immutable constants. They are public because criteria and DAO code in other packages need the same limits and SQLState values; `final` prevents reassignment. |
+| 9 | `AVAILABLE`, `BORROWED`, `MAINTENANCE`, `ACTIVE`, `RETURNED`, `INACTIVE` | `CopyStatus`, `LoanStatus`, `MemberStatus` | `public static final` (implicit) | Enum constants are the only instances of each enum, and every enum constructor is private. |
+
+Fields are private unless they are immutable shared constants. `AppConfig` is the deliberate exception: its `public static final` constants are read by `PageCriteria` and DAOs in other packages, and `final` means exposing them does not allow reassignment. `Page` is the strongest data-encapsulation example because its metadata is `final` and its content list is copied into an unmodifiable list.
+
+Access control at class, package, and interface level follows the same boundary:
+
+- **Class level:** model classes, DAO interfaces, JDBC DAOs, `AppConfig`, `DatabaseConnection`, and `DataAccessException` are `public`; `AbstractNamedEntityDAO` and `JdbcSupport` are package-private implementation classes.
+- **Package level:** `com.library.dao` exposes contracts, while `com.library.dao.jdbc` hides SQL and JDBC mechanics. The future service layer can depend on `com.library.dao` without importing `java.sql` implementation classes.
+- **Interface level:** the nine DAO interfaces are public and their methods are implicitly `public abstract` because the service/controller layers will use them; the nested `RowMapper<T>` is package-private because it is only a helper for `JdbcSupport`.
+
+#### Table 5. Method Access Control
+
+| No | Method | Class | Modifier | Description |
+|---:|---|---|---|---|
+| 1 | `getTitle`, `setTitle`, `getBookId`, `setBookId`, and the other model accessors | `Book`, `BookCopy`, `Loan`, `Member`, `Author`, `Category`, `Publisher`, `DashboardStats` | `public` | Cross-package API for JDBC mappers, JSP/EL, the future Controller, and tests. The fields themselves remain private. |
+| 2 | `getContent`, `getTotalElements`, `getTotalPages`, `getPage`, `getSize`, `isFirst`, `isLast`, `hasNext`, `hasPrevious` | `Page<T>` | `public` | Read-only pagination accessors. There are no setters, so a page cannot be modified after construction. |
+| 3 | `getPage`, `setPage`, `getSize`, `setSize` | `PageCriteria` | `public` | Search-criteria API. The setters clamp negative pages and oversized page sizes before storing the value. |
+| 4 | `findById`, `search`, `insert`, `update`, `delete`, `nameExists` | `AbstractNamedEntityDAO<T>` | `public` | Inherited by the public `JdbcAuthorDAO`, `JdbcCategoryDAO`, and `JdbcPublisherDAO`; callers use them through `AuthorDAO`, `CategoryDAO`, and `PublisherDAO`. |
+| 5 | `mapRow`, `setId`, `getId`, `getName` | `AbstractNamedEntityDAO<T>` | `protected abstract` | Hooks that only subclasses implement. They are not part of the public DAO contract. |
+| 6 | `likePattern`, `fillParams`, `queryOne`, `queryList`, `queryLong`, `exists`, `update`, `updateExpectingRow`, `insert`, `search` | `JdbcSupport` | package-private `static` | Shared JDBC mechanics. Only `com.library.dao.jdbc` can call them, so the service layer cannot bypass the DAO interfaces. |
+| 7 | `getConnection` | `DatabaseConnection` | `public static` | Connection factory entry point. The caller owns closing and transaction boundaries. |
+| 8 | `loadExternalPassword` | `DatabaseConnection` | `private static` | Password-resolution detail; it is not callable outside the class and its value is never logged. |
+| 9 | `JdbcDashboardDAO(LoanDAO)` | `JdbcDashboardDAO` | package-private constructor | Test seam for supplying a fake `LoanDAO`; production code uses the public no-arg constructor. |
+| 10 | `appendSearchFilters`, `appendFilters`, `mapBook`, `mapLoan`, `mapMember`, and the other row/filter helpers | `JdbcBookDAO`, `JdbcLoanDAO`, `JdbcMemberDAO`, and the other JDBC DAOs | `private` | SQL composition and row-mapping details; they are invisible outside each DAO class. |
+| 11 | `getSqlState` | `DataAccessException` | `public` | Exposes the SQLState for diagnostics while the field stays private and final. |
+| 12 | `map(ResultSet)` | `RowMapper<T>` | package-private interface | The nested interface is package-private, so its `map` method is not reachable outside `com.library.dao.jdbc`; it is implemented by lambdas such as `rs -> mapBook(rs)` and called only by `JdbcSupport`. |
+| 13 | `getStats` | `JdbcDashboardDAO` | `public` | Dashboard read operation exposed through the public `DashboardDAO` interface. |
+
+Public methods form the API used by the future Controller/Service and the JSP views. Protected methods exist only as subclass hooks. Package-private methods are limited to `com.library.dao.jdbc`, and private methods are class-internal details. This layered access control prevents callers from bypassing the DAO contract or depending on JDBC mechanics.
+
+### 5. Encapsulation, Inheritance, and Polymorphism
+
+The project applies the three core OOP features directly; each subsection below uses a sample from the current source and explains why it belongs to that feature.
+
+#### 5.1 Encapsulation
+
+Encapsulation hides object state behind methods so callers cannot put an object into an invalid state. `Book` keeps every field private and exposes public accessors:
+
+```java
+public class Book {
+    private String title;
+    // other fields omitted
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+}
+```
+
+`Page` goes further: its metadata fields are `final`, and the constructor makes a defensive copy of the content list:
+
+```java
+private final List<T> content;
+
+public Page(List<T> content, long totalElements, int page, int size) {
+    this.content = content != null
+            ? Collections.unmodifiableList(new ArrayList<>(content))
+            : Collections.emptyList();
+    this.totalElements = totalElements;
+    this.totalPages = size <= 0 ? 0 : (int) Math.ceil((double) totalElements / size);
+    this.page = Math.max(0, page);
+    this.size = Math.max(1, size);
+}
+```
+
+`PageCriteria` enforces its own bounds instead of trusting callers:
+
+```java
+public void setSize(Integer size) {
+    this.size = size != null
+            ? Math.min(Math.max(1, size), AppConfig.MAX_PAGE_SIZE)
+            : AppConfig.DEFAULT_PAGE_SIZE;
+}
+```
+
+These samples show encapsulation because the data is private, the public API is small, and validation or copying happens inside the class rather than in the caller.
+
+#### 5.2 Inheritance
+
+Inheritance expresses an "is-a" relationship and lets a subclass reuse behavior from a superclass. The clearest example is the reference-DAO hierarchy:
+
+```java
+public class JdbcAuthorDAO
+        extends AbstractNamedEntityDAO<Author>
+        implements AuthorDAO {
+
+    public JdbcAuthorDAO() {
+        super("authors", "author_id", "author", false);
+    }
+
+    @Override
+    protected Author mapRow(ResultSet rs) throws SQLException {
+        Author author = new Author();
+        author.setAuthorId(rs.getInt("author_id"));
+        author.setName(rs.getString("name"));
+        author.setCreatedAt(rs.getObject("created_at", LocalDateTime.class));
+        return author;
+    }
+}
+```
+
+`JdbcAuthorDAO` inherits `findById`, `search`, `insert`, `update`, `delete`, and `nameExists` from `AbstractNamedEntityDAO<Author>` and supplies only the four abstract hooks. The same pattern is used by `JdbcCategoryDAO` and `JdbcPublisherDAO`. Two other inheritance relationships are `BookSearchCriteria` / `MemberSearchCriteria` / `LoanSearchCriteria` extending `PageCriteria`, and `DataAccessException` extending `RuntimeException`.
+
+The project also shows where inheritance is **not** appropriate. `JdbcDashboardDAO` has a `LoanDAO` field instead of extending a loan class, and `Book` has a `List<Author>` instead of extending `Author`. These are composition relationships because a dashboard is not a loan and a book is not an author.
+
+#### 5.3 Polymorphism
+
+Polymorphism lets one reference type work with different concrete implementations. The DAO layer uses runtime polymorphism through interfaces:
+
+```java
+BookDAO dao = new JdbcBookDAO();
+Optional<Book> book = dao.findById(connection, bookId);
+```
+
+The variable type is `BookDAO`, but the JVM dispatches `findById` to `JdbcBookDAO` at runtime. The future service layer can substitute another implementation without changing its own code.
+
+Overloading provides compile-time polymorphism. `JdbcSupport.fillParams` has two signatures:
+
+```java
+JdbcSupport.fillParams(ps, 1, "Clean Code");
+JdbcSupport.fillParams(ps, List.of(1, "Clean Code"));
+```
+
+The compiler selects the varargs version for the first call and the `List<Object>` version for the second. `DataAccessException` uses the same idea with four constructors.
+
+Finally, `RowMapper<T>` is a functional interface used polymorphically by the JDBC helpers:
+
+```java
+return JdbcSupport.queryOne(c, FIND_BY_ID,
+        "Failed to find book by id: " + bookId,
+        rs -> mapBook(rs), bookId);
+```
+
+`JdbcSupport` knows only that it received a `RowMapper<Book>`; it calls `map(rs)` without knowing which method implements the mapping. The lambda `rs -> mapBook(rs)` is the concrete implementation. Overridden `toString()`, `equals()`, and `hashCode()` methods in the model classes are further examples of runtime polymorphism.
+
+The three features are complementary rather than alternatives:
+
+| Feature | Mechanism used | Project example | Benefit |
+|---|---|---|---|
+| Encapsulation | Private fields, public accessors, `final` metadata, defensive copies, package-private helpers | `Book` private fields + getters/setters; `Page` unmodifiable content; `PageCriteria` clamping | Keeps invariants inside the class and hides representation |
+| Inheritance | `extends` for true is-a reuse; interfaces for contracts | `JdbcAuthorDAO extends AbstractNamedEntityDAO<Author>`; `BookSearchCriteria extends PageCriteria`; `DataAccessException extends RuntimeException` | Reuses shared algorithms and models specialization |
+| Polymorphism | Interface references with runtime dispatch; overloaded methods; functional interfaces | `BookDAO` → `JdbcBookDAO`; `fillParams` overloads; `RowMapper` lambda | Lets callers depend on abstractions and swap implementations |
+
+Inheritance and interfaces enable polymorphism, while encapsulation protects the state that polymorphic code manipulates. The project therefore uses inheritance only where the is-a relationship is real, and relies on composition for the rest.
 
 ---
 
