@@ -49,12 +49,13 @@ public class Publisher {
         if (this == o) return true;
         if (!(o instanceof Publisher)) return false;
         Publisher publisher = (Publisher) o;
-        return Objects.equals(publisherId, publisher.publisherId);
+        if (publisherId == null || publisher.publisherId == null) return false;
+        return publisherId.equals(publisher.publisherId);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(publisherId);
+        return publisherId != null ? Objects.hash(publisherId) : System.identityHashCode(this);
     }
 
     @Override

@@ -10,7 +10,7 @@
 | Last updated | 2026-11-07 |
 | Evidence policy | Never claim build, test, JSP, or deployment success without actual command output |
 
-> **Implementation note (2026-11-07):** This plan has been implemented for the Person 1 scope. Current evidence is recorded in [`docs/runtime-toolchain-audit.md`](runtime-toolchain-audit.md): 39 main Java files, 14 test files, 74/74 standalone DAO tests across 12 classes, 15 JSPs plus 1 shared tag compiled by `JspC` (16 generated files), schema/seed applied to both databases, and 214 EL property references checked. Dead code (`LoanState`, `closeQuietly`) was removed, SQLState/loan-period constants were centralized in `AppConfig`, and the suite was recombined by rule ownership. The 2026-11-07 course-level review removed the `IntConsumer` generated-key callback, all method references, the `@FunctionalInterface` annotation, the `List<?>` wildcard, NIO file access, and `String.isBlank()`; compilation and all 74 tests were re-run. The unchecked boxes below preserve the original work-breakdown checklist; they are not a claim that the work is pending. Maven, WAR, deployment, Controllers, Services, and HTTP flows remain Person 2 blockers.
+> **Implementation note (2026-11-07):** This plan has been implemented for the Person 1 scope. Current evidence is recorded in [`docs/runtime-toolchain-audit.md`](runtime-toolchain-audit.md): 39 main Java files, 14 test files, 74/74 standalone DAO tests across 12 classes, 15 JSPs plus 1 shared tag compiled by `JspC` (16 generated files), schema/seed applied to both databases, and 214 EL property references checked. Dead code (`LoanState`, `closeQuietly`) was removed, SQLState/loan-period constants were centralized in `AppConfig`, and the suite was recombined by rule ownership. The 2026-11-07 course-level review removed the `IntConsumer` generated-key callback, all method references, the `@FunctionalInterface` annotation, the `List<?>` wildcard, NIO file access, and `String.isBlank()`; compilation and all 74 tests were re-run. The unchecked boxes below preserve the original work-breakdown checklist; they are not a claim that the work is pending. As of 2026-11-13, Person 2 completed Maven, WAR, Tomcat deployment, Controllers, Services, and HTTP integration; see `docs/person2-controller-todo.md`.
 
 ## 1. Locked Decisions
 
@@ -149,7 +149,7 @@
   - Add getter and setter.
 - [ ] Translate all model, enum, and criteria Javadoc/comments to English.
 - [ ] Fix `LoanSearchCriteria` duplicate `java.time.LocalDate` import.
-- [ ] Add `LocalDate today` to `LoanSearchCriteria`, default `LocalDate.now()`, with getter and setter.
+- [ ] Add `LocalDate today` to `LoanSearchCriteria`, with getter and setter. Revised 2026-11-13: the field defaults to `null`, and overdue-only DAO queries require an explicit value.
 
 ### Phase 3 — DAO Interfaces
 

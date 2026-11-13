@@ -92,12 +92,13 @@ public class Member {
         if (this == o) return true;
         if (!(o instanceof Member)) return false;
         Member member = (Member) o;
-        return Objects.equals(memberId, member.memberId);
+        if (memberId == null || member.memberId == null) return false;
+        return memberId.equals(member.memberId);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(memberId);
+        return memberId != null ? Objects.hash(memberId) : System.identityHashCode(this);
     }
 
     @Override

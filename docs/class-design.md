@@ -460,7 +460,7 @@ The table covers the model, criteria, enum, configuration, exception, and JDBC i
 | 10 | `PageCriteria` | `public abstract class`; fields `private` | `Integer page`, `Integer size` | Concrete `getPage`, `setPage`, `getSize`, `setSize` with clamping | Shared pagination state for all search criteria. `abstract` prevents direct instantiation; subclasses add only their own filters. Getters clamp `page >= 0`, `1 <= size <= 100`. |
 | 11 | `BookSearchCriteria` | `public class extends PageCriteria`; fields `private` | `keyword`, `publisherId`, `categoryId`, `authorName`, `availableOnly` | Public getters/setters; `toString` (`@Override`) | Book search filters. The DAO applies every non-null criterion and combines keyword search with `unaccent`/`ILIKE`. |
 | 12 | `MemberSearchCriteria` | `public class extends PageCriteria`; fields `private` | `keyword`, `MemberStatus status` | Public getters/setters; `toString` | Member search filters. `keyword` matches full name or member code. |
-| 13 | `LoanSearchCriteria` | `public class extends PageCriteria`; fields `private` | `memberId`, `copyId`, `bookId`, `LoanStatus status`, `fromDate`, `toDate`, `overdueOnly`, `today` | Public getters/setters; `toString` | Loan history/overdue filters. `today` is caller-supplied so date-sensitive tests are deterministic; it defaults to `LocalDate.now()`. |
+| 13 | `LoanSearchCriteria` | `public class extends PageCriteria`; fields `private` | `memberId`, `copyId`, `bookId`, `LoanStatus status`, `fromDate`, `toDate`, `overdueOnly`, `today` | Public getters/setters; `toString` | Loan history/overdue filters. `today` is caller-supplied so date-sensitive tests are deterministic; it defaults to `null`, and an overdue-only query must set it explicitly. |
 | 14 | `CopyStatus` | `public enum`; constants implicitly `public static final` | `AVAILABLE`, `BORROWED`, `MAINTENANCE` | Implicit `values()`, `valueOf()`, `name()` | Type-safe copy status mirroring the database `CHECK` constraint. Enums cannot be extended. |
 | 15 | `LoanStatus` | `public enum` | `ACTIVE`, `RETURNED` | Implicit enum methods | Stored loan status. Overdue is derived from dates and is **not** an enum value because it has no database column. |
 | 16 | `MemberStatus` | `public enum` | `ACTIVE`, `INACTIVE` | Implicit enum methods | Member status mirroring the database `CHECK` constraint. |
@@ -650,7 +650,7 @@ public String toString() {
 }
 ```
 
-`Book`, `BookCopy`, `Loan`, `Member`, `Author`, `Category`, `Publisher`, and `Page<T>` override `equals`, `hashCode`, and `toString`. `DataAccessException` overrides `getMessage()` to append `SQLState`. `@Override` makes the compiler verify the signature; a typo becomes a compile error instead of a silently overloaded method.
+`Book`, `BookCopy`, `Loan`, `Member`, `Author`, `Category`, `Publisher`, and `Page<T>` override `equals`, `hashCode`, and `toString`. Saved entities compare by primary key; unsaved entities (`id == null`) use identity equality and `System.identityHashCode`, so two distinct unsaved instances are never equal. `DataAccessException` overrides `getMessage()` to append `SQLState`. `@Override` makes the compiler verify the signature; a typo becomes a compile error instead of a silently overloaded method.
 
 ### 3. Inheritance
 

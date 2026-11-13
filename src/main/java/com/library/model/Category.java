@@ -49,12 +49,13 @@ public class Category {
         if (this == o) return true;
         if (!(o instanceof Category)) return false;
         Category category = (Category) o;
-        return Objects.equals(categoryId, category.categoryId);
+        if (categoryId == null || category.categoryId == null) return false;
+        return categoryId.equals(category.categoryId);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(categoryId);
+        return categoryId != null ? Objects.hash(categoryId) : System.identityHashCode(this);
     }
 
     @Override

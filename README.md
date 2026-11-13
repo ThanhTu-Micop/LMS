@@ -5,18 +5,18 @@ Library Management System — đồ án phân chia làm 2 người:
 - **Person 1:** PostgreSQL database, SQL, DAO/JDBC, DAO tests, JSP/UI, CSS/JS, docs.
 - **Person 2:** Service, business logic, Controller/Servlet, build (`pom.xml`), WAR, deployment, HTTP integration.
 
-> Trạng thái hiện tại (cập nhật 2026-11-13): **Hoàn thiện cho phạm vi MVP đã thống nhất.** Person 1 hoàn thành database/DAO/UI; Person 2 hoàn thành Service/Controller, transaction, filter, Maven WAR và tích hợp HTTP. `mvn clean test` chạy **86/86 test pass** trên PostgreSQL 16.15; WAR deploy thành công trên Tomcat 10.1.61; các luồng dashboard, sách, thành viên, mượn/trả, lịch sử, quá hạn, CSRF 403 và lỗi 400/404/409/500 đã được kiểm chứng thực tế. Chi tiết trong `docs/person2-controller-todo.md`.
+> Trạng thái hiện tại (cập nhật 2026-11-13): **Hoàn thiện cho phạm vi MVP đã thống nhất.** Person 1 hoàn thành database/DAO/UI; Person 2 hoàn thành Service/Controller, transaction, filter, Maven WAR và tích hợp HTTP. `mvn clean test` chạy **89/89 test pass** trên PostgreSQL 16.15; WAR deploy thành công trên Tomcat 10.1.61; các luồng dashboard, sách, thành viên, mượn/trả, lịch sử, quá hạn, CSRF 403 và lỗi 400/404/409/500 đã được kiểm chứng thực tế. Chi tiết trong `docs/person2-controller-todo.md`.
 
 ## 1. Cấu trúc dự án
 
 ```
-src/main/java/com/library/{model,dao,dao.jdbc,config,exception}
+src/main/java/com/library/{model,dao,dao.jdbc,config,controller,service,filter,util,exception}
 src/main/java/com/library/model/{criteria,enums}
 src/main/resources/db/{schema.sql,seed.sql}
 src/main/webapp/WEB-INF/views/{books,members,loans,common,errors}
 src/main/webapp/WEB-INF/tags/pagination.tag
 src/main/webapp/assets/{css,js}
-src/test/java/com/library/{dao,dao/support}
+src/test/java/com/library/{dao,dao/support,model,service}
 scripts/{run-tests.ps1,run-tests.sh,with-postgres.ps1}
 docs/{class-design,database-design,implementation-plan,java-concepts-mapping,runtime-toolchain-audit,person1-implementation-plan,person2-controller-todo,test-suite-report}.md
 docs/diagrams/{figure-2a-domain-model,figure-2b-dao-layer}.{mmd,png,svg}
@@ -204,16 +204,17 @@ Tất cả JSP và tag dùng chung đã biên dịch bằng Tomcat `JspC` (16 fi
 | `web.xml`, `context.xml` | — | ✅ Đã có |
 | Service, Controller/Servlet, Filter | — | ✅ Đã có |
 | WAR, Tomcat deployment, HTTP flow | — | ✅ WAR deploy Tomcat 10.1.61; HTTP smoke test đạt |
-| Surefire / `mvn test` | — | ✅ `mvn clean test`: 86/86 pass |
+| Surefire / `mvn test` | — | ✅ `mvn clean test`: 89/89 pass |
 
-## 6. Known gaps (chưa làm, chờ Person 2 hoặc nhóm quyết định)
+## 6. Known gaps / quyết định còn mở
 
-- Maven/WAR/Tomcat/HTTP đã hoàn tất; `mvn clean test` pass 86/86 và WAR đã deploy trên Tomcat 10.1.61.
-- Hai quyết định còn thuộc Person 1: `equals`/`hashCode` cho entity chưa có id và default `LoanSearchCriteria.today`; Service đã xử lý an toàn nên không chặn ứng dụng.
-- Các lỗi ngầm còn lại và trạng thái kiểm chứng được liệt kê trong `docs/person2-controller-todo.md`.
-- Các trigger khóa bản sao / chặn thành viên `INACTIVE` mượn sách (E01/E02) **chưa thêm vào database chính** — cần thống nhất cơ chế khóa và thứ tự transaction với Person 2 trước khi áp dụng.
-- Unique cho tên tác giả / nhà xuất bản (E09) cần nhóm chốt quy tắc trùng tên trước khi đặt constraint.
-- Quy tắc ngày mượn/trả không được ở tương lai (E11), kiểu `updated_at`/`TIMESTAMPTZ` (E13/E14), soft-delete (E21) là quyết định nghiệp vụ, chưa áp dụng.
+- Maven/WAR/Tomcat/HTTP đã hoàn tất; `mvn clean test` pass 89/89 và WAR đã deploy trên Tomcat 10.1.61.
+- Hai quyết định từng thuộc Person 1 đã được sửa và kiểm thử: entity chưa có id dùng identity trong `equals`/`hashCode`, còn `LoanSearchCriteria.today` mặc định `null` và DAO từ chối truy vấn quá hạn nếu thiếu ngày.
+- Không còn lỗi triển khai đã biết trong phạm vi Person 2; `docs/person2-controller-todo.md` ghi trạng thái hoàn tất và bằng chứng kiểm chứng.
+- E01/E02: Service đã đồng bộ `book_copies.status` và chặn member `INACTIVE` mượn sách trong cùng transaction; trigger/constraint phía database **chưa thêm** vì cần nhóm chốt cơ chế khóa.
+- E09: unique cho tên tác giả/nhà xuất bản cần nhóm chốt quy tắc trùng tên trước khi đặt constraint.
+- E11: Service đã chặn ngày mượn/trả ở tương lai; CHECK constraint phía database chưa thêm.
+- E13/E14/E21: kiểu `TIMESTAMPTZ`, `updated_at` và soft-delete là quyết định thiết kế, chưa áp dụng.
 
 ## 7. Tài liệu liên quan
 

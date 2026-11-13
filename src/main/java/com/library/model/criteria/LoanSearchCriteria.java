@@ -6,8 +6,9 @@ import java.time.LocalDate;
 /**
  * Search filters for loan history and overdue screens.
  *
- * <p>The DAO applies every non-null criterion. {@code today} is supplied by the caller so
- * date-sensitive queries stay deterministic and testable; it defaults to the current date.
+ * <p>The DAO applies every non-null criterion. {@code today} is supplied explicitly by the
+ * caller for overdue queries so date-sensitive queries stay deterministic and testable; it
+ * defaults to {@code null}, and the DAO rejects an overdue-only query that leaves it unset.
  */
 public class LoanSearchCriteria extends PageCriteria {
 
@@ -18,7 +19,7 @@ public class LoanSearchCriteria extends PageCriteria {
     private LocalDate fromDate;
     private LocalDate toDate;
     private Boolean overdueOnly; // true: only ACTIVE loans whose due date is before today
-    private LocalDate today = LocalDate.now();
+    private LocalDate today;
 
     public LoanSearchCriteria() {
     }
@@ -84,7 +85,7 @@ public class LoanSearchCriteria extends PageCriteria {
     }
 
     public void setToday(LocalDate today) {
-        this.today = today != null ? today : LocalDate.now();
+        this.today = today;
     }
 
     @Override

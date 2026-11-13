@@ -133,12 +133,13 @@ public class Book {
         if (this == o) return true;
         if (!(o instanceof Book)) return false;
         Book book = (Book) o;
-        return Objects.equals(bookId, book.bookId);
+        if (bookId == null || book.bookId == null) return false;
+        return bookId.equals(book.bookId);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(bookId);
+        return bookId != null ? Objects.hash(bookId) : System.identityHashCode(this);
     }
 
     @Override

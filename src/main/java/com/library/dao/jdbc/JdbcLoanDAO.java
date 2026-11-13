@@ -180,10 +180,14 @@ public class JdbcLoanDAO implements LoanDAO {
             params.add(criteria.getToDate());
         }
         if (Boolean.TRUE.equals(criteria.getOverdueOnly())) {
+            LocalDate today = criteria.getToday();
+            if (today == null) {
+                throw new IllegalStateException(
+                        "LoanSearchCriteria.today must be set when overdueOnly is true");
+            }
             String clause = " AND l.return_date IS NULL AND l.due_date < ?";
             countSb.append(clause);
             dataSb.append(clause);
-            LocalDate today = criteria.getToday() != null ? criteria.getToday() : LocalDate.now();
             params.add(today);
         }
     }

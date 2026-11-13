@@ -157,12 +157,13 @@ public class Loan {
         if (this == o) return true;
         if (!(o instanceof Loan)) return false;
         Loan loan = (Loan) o;
-        return Objects.equals(loanId, loan.loanId);
+        if (loanId == null || loan.loanId == null) return false;
+        return loanId.equals(loan.loanId);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(loanId);
+        return loanId != null ? Objects.hash(loanId) : System.identityHashCode(this);
     }
 
     @Override

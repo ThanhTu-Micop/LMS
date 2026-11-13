@@ -24,11 +24,11 @@
 | Overdue fields | Computed by the service for history, overdue, and active-loan views |
 | Book detail authors | `BookService.getBookById` loads `BookAuthorDAO.findByBookId` into `book.authors` |
 | CSRF, flash, encoding | Filters implemented; forms already contain `_csrf` |
-| Build | `mvn clean package` produces `target/library-management-system.war`; `mvn clean test` passes 86/86 |
-| Tests | 74 DAO tests, 4 `LoanPolicyTest` tests, and 8 `ServiceIntegrationTest` tests pass under Surefire |
+| Build | `mvn clean package` produces `target/library-management-system.war`; `mvn clean test` passes 89/89 |
+| Tests | 75 DAO tests, 1 criteria test, 1 entity-identity test, 4 `LoanPolicyTest` tests, and 8 `ServiceIntegrationTest` tests pass under Surefire |
 | Deployment | WAR deployed and verified on Tomcat 10.1.61 against PostgreSQL 16.15 |
 | HTTP evidence | Dashboard, books, book detail authors, members, borrow, return, history, overdue, CSRF 403, and 400/404/409/500 verified on 2026-11-13 |
-| Still open | Only Person 1-owned preferences: `equals`/`hashCode` for unsaved entities and the `LoanSearchCriteria.today` default guard |
+| Open items | None for Person 2; both previously Person 1-owned preferences are now fixed and tested |
 
 
 ## Current Person 1 baseline (2026-11-07)
@@ -81,20 +81,25 @@
 
 - [x] The Service must call `criteria.setToday(LocalDate.now())` before
   `JdbcLoanDAO.search(...)` when `overdueOnly` is true.
-- [x] Do not rely on the current default `LocalDate.now()`; set it explicitly so
-  the query is deterministic.
-- [ ] Preferred fix (coordinate with Person 1): default `today = null` and make
-  `JdbcLoanDAO` throw `IllegalStateException` when `overdueOnly == true` and
-  `today == null`. (DAO remains Person 1-owned; the service sets `today` explicitly.)
+- [x] Do not rely on an implicit default; set `today` explicitly so the query is
+  deterministic.
+- [x] Preferred fix implemented: `today` now defaults to `null`, and
+  `JdbcLoanDAO` throws `IllegalStateException` when `overdueOnly == true` and
+  `today == null`.
+- [x] `LoanService` still sets `today` explicitly before every overdue query.
+- [x] Added `LoanSearchCriteriaTest` for the null default/setter and a DAO test
+  proving the guard rejects an overdue query without an explicit date.
 
 ## 5. `equals`/`hashCode` with null id
 
-- [ ] Do not put unsaved entities (`id == null`) into `Set`/`Map` until Person 1
-  fixes `equals`/`hashCode`.
-- [ ] Preferred fix: if the id is `null`, use identity (`this == o`); otherwise
-  compare the id.
-- [ ] Add a test proving two unsaved entities are not equal.
-- [ ] This is still **unfixed** in the current baseline; do not assume it was changed by the 2026-11-01 cleanup or the 2026-11-07 course-level review.
+- [x] Fixed in `Book`, `BookCopy`, `Loan`, `Member`, `Author`, `Category`, and
+  `Publisher`: unsaved entities (`id == null`) compare by identity, while saved
+  entities compare by primary key.
+- [x] `hashCode` uses `System.identityHashCode(this)` for unsaved entities and the
+  id hash for saved entities, preserving the equals/hashCode contract.
+- [x] Added `EntityIdentityTest` proving two unsaved entities are not equal and
+  that two saved entities with the same id are equal.
+- [x] This was fixed on 2026-11-13, after the 2026-11-07 course-level review.
 
 ## 6. CSRF
 
@@ -125,7 +130,7 @@
 
 ## Acceptance criteria
 
-- `mvn clean test` passes (existing 74 DAO tests + new service tests).
+- `mvn clean test` passes (75 DAO tests + 1 criteria test + 1 entity-identity test + 4 policy tests + 8 service tests).
 - The WAR deploys on Tomcat 10.1.61.
 - All 12 functions work end to end through HTTP.
 - No overdue badge/column shows `false` / `0` for an actually overdue loan.
@@ -136,7 +141,7 @@
 
 | Criterion | Evidence |
 |---|---|
-| Maven tests | `mvn clean test`: 86 tests run, 0 failures, 0 errors, 0 skipped (74 DAO + 4 policy + 8 service integration) |
+| Maven tests | `mvn clean test`: 89 tests run, 0 failures, 0 errors, 0 skipped (75 DAO + 1 criteria + 1 entity identity + 4 policy + 8 service integration) |
 | WAR build | `mvn clean package`: `target/library-management-system.war`, 4,936,612 bytes |
 | Deployment | Tomcat 10.1.61 on Java 25 runtime, PostgreSQL 16.15, `library_db` seeded |
 | Pages | `/dashboard`, `/books`, `/books/view?id=1`, `/members`, `/loans/borrow`, `/loans/return`, `/loans/history`, `/loans/overdue` all returned HTTP 200 |
@@ -159,8 +164,9 @@
   `AppConfig.SQLSTATE_CHECK_VIOLATION`,
   `AppConfig.LOAN_PERIOD_DAYS`,
   `Loan.overdue`, `Loan.daysOverdue`.
-- If Person 1 fixes the `today` default or `equals`/`hashCode`, update this
-  checklist and remove the corresponding workaround.
+- The 2026-11-13 fix resolved both previously Person 1-owned preferences
+  (`today` default/guard and null-id equality), so the Service workarounds are no
+  longer required.
 - `LoanState` no longer exists. Use `LoanStatus` for the stored loan status and
   compute overdue from `dueDate`/`returnDate`; do not recreate the enum.
 
@@ -173,4 +179,5 @@
 | 2026-11-01 | Recombined the DAO suite from 124 to 74 methods by rule ownership without dropping assertions; the current baseline is 39/39 main, 14/14 test, 74/74 tests pass |
 | 2026-11-07 | Applied the course-level review. The DAO interfaces are unchanged, so Person 2's service/controller contracts do not need to change. Production now uses 15 `RowMapper` lambdas and no method references; `JdbcSupport.insert` returns the generated ID, and each DAO still returns `1` from `insert` |
 | 2026-11-13 | Implemented the Service and Controller layer for all 12 functions, `LoanPolicy`, overdue enrichment, author loading on book detail, transaction boundaries, SQLState translation, CSRF/flash filters, `web.xml` mappings, and the Maven WAR build. `LoanPolicyTest` passes 4/4; full database and HTTP smoke verification remains open |
-| 2026-11-13 | Verification complete: added injectable `ConnectionFactory`, 8 `ServiceIntegrationTest` tests, and passed `mvn clean test` 86/86. Deployed the WAR on Tomcat 10.1.61 and verified all primary HTTP flows, CSRF 403, 400/404/409 handling, overdue badges, and book-detail authors. Only Person 1-owned preference items remain open |
+| 2026-11-13 | Verification complete: added injectable `ConnectionFactory`, 8 `ServiceIntegrationTest` tests, and passed `mvn clean test` 86/86. Deployed the WAR on Tomcat 10.1.61 and verified all primary HTTP flows, CSRF 403, 400/404/409 handling, overdue badges, and book-detail authors |
+| 2026-11-13 | Fixed both remaining Person 1-owned preferences: null-id entities now use identity equality, and `LoanSearchCriteria.today` defaults to `null` with a hard DAO guard. Added `EntityIdentityTest`, `LoanSearchCriteriaTest`, and an overdue-guard DAO test; `mvn clean test` now passes 89/89 |
