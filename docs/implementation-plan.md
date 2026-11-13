@@ -2,9 +2,9 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.7 |
-| Date | 2026-11-07 |
-| Status | Person 1 implementation complete, cleaned up, course-level reviewed, and re-verified with standalone tools (39/39 main, 14/14 test, 74/74 tests pass); Person 2 build, deployment, and HTTP integration remain blocked |
+| Version | 1.8 |
+| Date | 2026-11-13 |
+| Status | **Complete for the agreed MVP scope:** Person 1 DAO/UI and Person 2 Service/Controller are implemented; `mvn clean test` passes 86/86; the WAR deploys on Tomcat 10.1.61; all primary HTTP flows, CSRF rejection, 404/409/400 handling, overdue badges, and book-detail authors were verified against PostgreSQL 16.15 |
 | Person 1 | Database, SQL, JDBC/DAO, UI/UX |
 | Person 2 | Controller, Service/business rules, integration |
 | Supersedes | Initial Phase 1 full-stack plan and the Person 1 scope revision |
@@ -31,29 +31,31 @@ Authentication and role-based authorization are outside the current MVP scope. T
 |---|---|
 | Application source code | Person 1 source present: 39 main Java files, 14 test source files (12 test classes plus `TestDatabase` and `TestFixtures`), 15 JSPs plus 1 shared tag, CSS/JS, and SQL scripts |
 | Shared code | `JdbcSupport`, `AbstractNamedEntityDAO<T>`, `PageCriteria`, `TestFixtures`, and `pagination.tag` remove repeated JDBC, criteria, fixture, and pagination code |
-| Repository contents | `docs/`, `src/main/java`, `src/main/resources/db`, `src/main/webapp`, and `src/test/java`; no Maven build or web deployment descriptors |
+| Repository contents | `docs/`, `src/main/java`, `src/main/resources/db`, `src/main/webapp`, `src/test/java`, `pom.xml`, Maven Wrapper, and `WEB-INF/web.xml` |
 | Git repository | Initialized on `main` at `b499748` with `origin`; `feature/test-suite-and-vietnamese-search` is fully merged and retained (not deleted) |
 | Java JDK | Temurin JDK `17.0.20.1+1` installed at `<toolchain-root>\jdk-17`; `JAVA_HOME` and `PATH` configured |
 | Maven | Maven `3.9.16` installed at `<toolchain-root>\apache-maven-3.9.16`; uses JDK 17 |
 | PostgreSQL | PostgreSQL `16.15` installed locally; cluster running on `127.0.0.1:5432`; `library_db` and `library_test` applied and seeded |
 | Tomcat | Tomcat `10.1.61` installed at `<toolchain-root>\apache-tomcat-10.1.61`; HTTP and stock JSP verified |
 | PostgreSQL JDBC | `postgresql-42.7.14.jar` downloaded and used by the standalone DAO tests |
-| JUnit | JUnit Platform Console Standalone `1.14.4` used outside the workspace; 74/74 DAO tests pass (re-run 2026-11-07); Maven/Surefire integration is still missing |
+| JUnit | JUnit Jupiter `5.14.4` with Maven Surefire `3.5.4`; `mvn clean test` passes 86/86 (74 DAO tests, 4 policy tests, 8 service integration tests) on 2026-11-13 |
 | Docker | Not installed; not required |
 | Runtime/Servlet namespace decision | **Resolved:** Tomcat 10.1 + Jakarta Servlet 6.0 + JSP 3.1 + JSTL 3.0.1 |
-| Project build | **Not created:** no `pom.xml`, Maven Wrapper, `web.xml`, or `context.xml` |
+| Project build | **Complete:** `pom.xml`, Maven Wrapper, `web.xml`, Jakarta dependencies, Surefire, and `maven-war-plugin`; `target/library-management-system.war` builds successfully |
 | Person 1 implementation | **Complete for the agreed scope:** schema, seed, models, DAO interfaces/implementations, JSP/CSS/JS, DAO tests, and docs |
-| Phase 2 | **BLOCKED** pending Person 2's Maven build, WAR deployment, and HTTP integration evidence |
+| Person 2 implementation | **Complete for the agreed scope:** Services, Servlets, transaction boundaries, SQLState translation, CSRF/flash filters, Maven WAR, deployment, and HTTP integration |
+| Phase 2 | **PASS:** `mvn clean test` = 86/86; WAR deployed on Tomcat 10.1.61; HTTP smoke tests completed on 2026-11-13 |
 
-### Blocking conditions
+### Completed integration evidence (2026-11-13)
 
-1. Person 2 must create the initial Maven project (`pom.xml`, Maven Wrapper, `web.xml`, `context.xml`) and freeze the Service/Controller contracts.
-2. Person 2 must integrate the existing Person 1 source and JSPs into the Maven WAR and add Jakarta Servlet/JSP/JSTL/pgJDBC/JUnit dependencies.
-3. A project WAR must build, deploy to Tomcat, and pass JSP/HTTP checks.
-4. JUnit 5 and Surefire must be integrated into the project; the current 74/74 result is standalone console evidence, not Maven evidence.
-5. The university has not supplied a requirement document confirming the selected runtime; the project owner approved the stable baseline, but course acceptance is not evidenced.
+1. `pom.xml`, Maven Wrapper, `web.xml`, and all Service/Controller/filter classes are present.
+2. The Maven WAR includes Jakarta Servlet 6.0, JSP 3.1, JSTL 3.0.1, pgJDBC 42.7.14, and JUnit 5.
+3. `mvn clean test` executed against PostgreSQL 16.15 on `library_test`: **86/86 tests pass, 0 failures, 0 errors, 0 skipped**.
+4. `mvn clean package` produced `target/library-management-system.war`; it deployed successfully on Tomcat 10.1.61.
+5. HTTP smoke tests passed for dashboard, books, book detail authors, members, borrow, return, history, overdue, PRG redirects, CSRF rejection (403), 404, 409, and validation errors (400).
+6. The university has not supplied a requirement document confirming the selected runtime; the project owner approved the stable baseline, but course acceptance is not evidenced.
 
-The runtime and toolchain are installed and verified. Person 1's database, DAO, and UI scope is implemented and verified with standalone tools. Phase 2 remains gated on the project build, deployment, and HTTP integration owned by Person 2.
+The runtime, toolchain, build, deployment, and HTTP integration are verified. Remaining open items are limited to Person 1-owned preferences (`equals`/`hashCode` for unsaved entities and the `LoanSearchCriteria.today` default guard), which the Service layer already works around.
 
 ### Recent Person 1 changes (2026-11-01)
 
@@ -68,7 +70,7 @@ The runtime and toolchain are installed and verified. Person 1's database, DAO, 
 
 Commits: `1929e66` (dead-code and constant cleanup) and `b499748` (Person 2 checklist).
 
-`docs/java-concepts-mapping.md` now marks the concepts evidenced by Person 1 source as implemented and keeps Person 2 and Maven-dependent items as planned or partial.
+At that point, `docs/java-concepts-mapping.md` marked the concepts evidenced by Person 1 source as implemented and kept Person 2 and Maven-dependent items as planned or partial; the current source and Maven evidence have since closed those items.
 
 ### Recent Person 1 changes (2026-11-07)
 
@@ -187,10 +189,10 @@ The project owner approved the stable baseline on 2026-10-24. No university requ
 | PostgreSQL | `16.15` | `<toolchain-root>\pgsql-16.15`; local cluster verified |
 | Tomcat | `10.1.61` | `<toolchain-root>\apache-tomcat-10.1.61`; HTTP/JSP verified |
 | Servlet API | Jakarta Servlet `6.0` | Tomcat runtime contains `jakarta/servlet/http/HttpServlet.class` |
-| JSP/JSTL | JSP `3.1` / JSTL `3.0.1` (`jakarta.tags.*`) | 15 JSPs plus the shared `pagination.tag` compiled with Tomcat `JspC` and temporary JSTL 3.0.1 JARs; WAR dependency pending in project |
-| PostgreSQL JDBC | `42.7.14` | `<toolchain-root>\lib\postgresql-42.7.14.jar`; local `SELECT 1` passed and DAO tests executed |
-| Tests | JUnit `5.14.4` console standalone | 74/74 DAO tests pass outside Maven; Surefire integration pending |
-| Compilation target | `maven.compiler.release=17` | Main and test sources compiled with `javac --release 17`; POM still pending |
+| JSP/JSTL | JSP `3.1` / JSTL `3.0.1` (`jakarta.tags.*`) | 15 JSPs plus the shared `pagination.tag` compiled at runtime by Tomcat 10.1.61; JSTL dependencies are packaged in the WAR |
+| PostgreSQL JDBC | `42.7.14` | Runtime dependency in the WAR; local `SELECT 1` passed and all Maven tests executed |
+| Tests | JUnit Jupiter `5.14.4` / Surefire `3.5.4` | `mvn clean test` = 86/86 pass (2026-11-13) |
+| Compilation target | `maven.compiler.release=17` | Main and test sources compiled by Maven with Java 17 release level |
 
 ### Verification checklist before Phase 2
 
@@ -209,9 +211,9 @@ The project owner approved the stable baseline on 2026-10-24. No university requ
 | JSP compilation | **PASS (standalone)** | Tomcat `JspC`: 16 generated Java files (15 JSPs + 1 tag), 16 class files, 0 errors |
 | Static EL property check | **PASS** | 320 expressions scanned; 214 model property references checked; no missing property |
 | Manual PK/FK/relation probes | **PASS** | 48 probes (PK, unique, FK insert/update, ON DELETE RESTRICT/CASCADE, active-loan partial unique, CHECK, orphan check) all pass inside a rolled-back transaction on `library_test` |
-| Project build, WAR, and deployment | **BLOCKED** | No `pom.xml`, Maven Wrapper, `web.xml`, `context.xml`, or WAR |
-| JUnit 5/Surefire integration | **BLOCKED** | No Maven test dependency, plugin, or Surefire execution |
-| HTTP flows | **BLOCKED** | Controllers, Services, filters, and deployment descriptors are Person 2 scope |
+| Project build, WAR, and deployment | **PASS** | `mvn clean package` produced `target/library-management-system.war` (4,936,612 bytes); deployed on Tomcat 10.1.61 |
+| JUnit 5/Surefire integration | **PASS** | `mvn clean test`: 86 tests run, 0 failures, 0 errors, 0 skipped |
+| HTTP flows | **PASS** | Dashboard, books, book detail, members, borrow, return, history, and overdue returned 200; CSRF returned 403; missing book 404; delete-with-history 409; invalid form 400; database-down 500 rendered the generic error page |
 | Runtime evidence recorded in project documentation | **PASS** | `docs/runtime-toolchain-audit.md` updated |
 
 **If Tomcat 9 is later required by the course:** use `javax.servlet-api` 4.0.1, JSTL 1.2, and the old JSTL taglib URIs. Do not mix Jakarta and `javax` imports. The current project target is Tomcat 10.1/Jakarta.
@@ -346,9 +348,9 @@ Verified counts are publishers 3, categories 4, authors 4, books 4, copies 8, me
 
 ```text
 library-management-system/
-├── pom.xml                                      [Person 2, planned]
-├── README.md                                    [Person 2, planned]
-├── .gitignore                                   [planned]
+├── pom.xml                                      [Person 2, implemented]
+├── README.md                                    [Person 2/Person 1, present]
+├── .gitignore                                   [present]
 ├── docs/
 │   ├── architecture.md
 │   ├── database-design.md
@@ -456,7 +458,7 @@ library-management-system/
 │       └── util/
 ```
 
-The tree is the target layout, not a claim that every file exists. Person 1 source, JSPs, tags, SQL, tests, README, `.gitignore`, and the eight current `docs/` files are present; `pom.xml`, `web.xml`, `context.xml`, Service/Controller/filter files, and the three Person 2 docs remain planned. Ownership follows the matrix in section 4.
+The tree records the implemented layout. Person 1 source, JSPs, tags, SQL, tests, README, `.gitignore`, `pom.xml`, Maven Wrapper, `web.xml`, `context.xml`, and all Service/Controller/filter classes are present. Optional Person 2 documents (`architecture.md`, `api-contract.md`, `testing.md`) were not required for the MVP and are not present. Ownership follows the matrix in section 4.
 
 ## 9. Business Function Ownership and Flow
 
@@ -717,20 +719,20 @@ Person 1 DAO tests exist and pass under the standalone JUnit Platform Console: 7
 | `docs/java-concepts-mapping.md` | Person 1; Person 2 reviews own-code rows | **Updated with source evidence** |
 | `docs/runtime-toolchain-audit.md` | Person 1 | **Updated with implementation evidence** |
 | `docs/person1-implementation-plan.md` | Person 1 | **Implemented; retained as the original work breakdown** |
-| `docs/person2-controller-todo.md` | Person 2 | **OPEN:** 8 Controller/Service gaps that must be fixed during integration |
+| `docs/person2-controller-todo.md` | Person 2 | **COMPLETE:** all Controller/Service gaps implemented and verified; only Person 1-owned preference items remain open |
 | `docs/test-suite-report.md` | Person 1 | **Recombined 74-test DAO suite; actual-run results recorded** |
 
 ## 15. Phases and Gates
 
 | Phase | Person 1 | Person 2 | Gate |
 |---|---|---|---|
-| 0. Runtime/toolchain | Verify DB/JDBC tools; support install | Confirm Tomcat/Servlet target; integration setup | **PASS:** runtime and namespace verified; tools installed. Project build/deployment/test gate remains open. |
-| 1. Inspection/plan | Consolidated plan, ownership, Java concepts doc | Review contracts | Plan approved; no code claims |
-| 2. Schema/contracts | Complete: schema, seed, models, DAO interfaces, DB docs | Service interfaces and endpoint/view contract still pending | Schema applies to both databases; Person 1 contracts are frozen |
-| 3. DAO layer | Complete: JDBC DAOs and 74 passing DAO tests; 48 manual PK/FK/relation probes pass | Services against DAO contracts; transaction logic pending | DAO/constraint tests pass standalone; no Maven/Surefire run |
-| 4. UI + controllers | Complete: JSP/CSS/JS and client validation; all 15 JSPs compile | Servlets, services, filters pending | Screens are not wired to real endpoints yet |
-| 5. Integration | Pending end-to-end defects | Own end-to-end integration | All 12 functions still unverified over HTTP |
-| 6. Verification/docs | DB/DAO/UI standalone evidence complete | Service/integration evidence pending | Person 1 scope verified; full Definition of Done not met |
+| 0. Runtime/toolchain | Verify DB/JDBC tools; support install | Confirm Tomcat/Servlet target; integration setup | **PASS:** runtime, Jakarta namespace, and toolchain verified |
+| 1. Inspection/plan | Consolidated plan, ownership, Java concepts doc | Review contracts | **PASS:** plan approved and contracts implemented |
+| 2. Schema/contracts | Complete: schema, seed, models, DAO interfaces, DB docs | Service interfaces and endpoint/view contract implemented | **PASS:** schema applies to both databases; contracts frozen |
+| 3. DAO layer | Complete: JDBC DAOs, 74 DAO tests, 48 manual relation probes | Services against DAO contracts with transaction boundaries | **PASS:** all Maven tests pass against `library_test` |
+| 4. UI + controllers | Complete: JSP/CSS/JS and client validation; all 15 JSPs compile | Servlets, services, filters implemented and registered | **PASS:** screens wired to real endpoints |
+| 5. Integration | Complete: no end-to-end defects observed | Completed end-to-end integration | **PASS:** all primary flows verified over HTTP |
+| 6. Verification/docs | DB/DAO/UI evidence complete | Service/integration evidence complete | **PASS:** 86/86 Maven tests, WAR deployment, HTTP evidence, docs updated |
 
 ### Reporting after each phase
 
@@ -743,8 +745,8 @@ Person 1 DAO tests exist and pass under the standalone JUnit Platform Console: 7
 ## 16. Risks and Open Decisions
 
 1. **Runtime decision:** resolved in favor of Tomcat 10.1.61/Jakarta. If the university later requires Tomcat 9, the namespace and JSTL choices must be revisited before source is written.
-2. **Project build blocker:** `pom.xml`, Maven Wrapper, `web.xml`, `context.xml`, and WAR deployment do not exist yet. Person 2 owns the initial build and integration setup.
-3. **Test integration blocker:** JUnit 5 and Surefire are not integrated. The 74/74 DAO result comes from the standalone JUnit Platform Console and must not be reported as a Maven test result.
+2. **Project build:** resolved. Maven, `web.xml`, WAR packaging, Tomcat deployment, and HTTP verification are complete.
+3. **Test integration:** resolved. JUnit 5 and Surefire run under Maven; the 86/86 result is Maven evidence, and the earlier 74/74 standalone result is retained only as history.
 4. **Shared model authorship:** recommended Person 1 authors initial models; Person 2 approves.
 5. **Reference data and copy management:** support screens are optional scope, not part of the 12 functions.
 6. **Shared file ownership:** `pom.xml`, README, API contract, testing doc, and `web.xml` need single writers.
@@ -774,12 +776,11 @@ Person 1 DAO tests exist and pass under the standalone JUnit Platform Console: 7
 
 ## 18. Next Action
 
-Person 1 implementation is complete for the agreed scope. The remaining work belongs to Person 2:
+The agreed MVP scope is complete and verified. Remaining coordination items are Person 1-owned and do not block the application:
 
-1. Create the initial Maven project: `pom.xml`, Maven Wrapper, `web.xml`, `context.xml`, dependencies, and Surefire/JUnit configuration around the existing source tree.
-2. Confirm the DAO/service/endpoint/view contracts and add the Controller, Service, filter, and transaction-boundary code. Follow `docs/person2-controller-todo.md` and close every item before claiming integration complete.
-3. Integrate the JSPs, CSS, and JavaScript into the Maven WAR with Jakarta Servlet 6.0, JSP 3.1, JSTL 3.0.1, and pgJDBC 42.7.14.
-4. Run `mvn clean test` and `mvn clean package`, deploy the WAR to Tomcat 10.1.61, and verify all 12 business functions over HTTP.
-5. Re-run the Phase 2 gate in `docs/runtime-toolchain-audit.md` only after the Maven build, deployment, and HTTP evidence exists.
+1. Decide whether to change `equals`/`hashCode` so two unsaved entities are not equal; the Service layer already avoids putting unsaved entities into sets/maps.
+2. Decide whether `LoanSearchCriteria.today` should default to `null` and require `JdbcLoanDAO` to reject an overdue query without an explicit date; `LoanService` already sets `today` explicitly.
+3. If either Person 1 change is made, re-run `mvn clean test` and update `docs/person2-controller-todo.md` to remove the corresponding workaround.
+4. Keep the PostgreSQL and Tomcat versions in this document aligned with the deployment environment used for course acceptance.
 
-Person 1's schema, DAO, UI, and standalone verification are complete; the project build, deployment, HTTP, and Maven/Surefire gates remain open. Maven, WAR, and HTTP success must not be claimed until Person 2 produces actual evidence. This document consolidates the earlier planning text and now reflects the implemented Person 1 state.
+Person 1's schema, DAO, and UI are complete; Person 2's Service/Controller, Maven build, WAR, deployment, tests, and HTTP flows are also complete. This document consolidates the plan and now reflects the verified full-stack state.

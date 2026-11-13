@@ -5,7 +5,7 @@ Library Management System — đồ án phân chia làm 2 người:
 - **Person 1:** PostgreSQL database, SQL, DAO/JDBC, DAO tests, JSP/UI, CSS/JS, docs.
 - **Person 2:** Service, business logic, Controller/Servlet, build (`pom.xml`), WAR, deployment, HTTP integration.
 
-> Trạng thái hiện tại (cập nhật 2026-11-07): Person 1 scope đã hoàn thiện, đã dọn dead code, gom hằng số dùng chung, tái tổ hợp bộ test theo ownership và rà soát mức kiến thức Java, rồi kiểm chứng lại bằng công cụ độc lập — **39/39 main + 14/14 test biên dịch, 74/74 test pass**. Vẫn **chưa có Maven/WAR/Tomcat deployment**; build, deployment và HTTP còn chờ Person 2 (xem mục 6 Known gaps và `docs/person2-controller-todo.md`).
+> Trạng thái hiện tại (cập nhật 2026-11-13): **Hoàn thiện cho phạm vi MVP đã thống nhất.** Person 1 hoàn thành database/DAO/UI; Person 2 hoàn thành Service/Controller, transaction, filter, Maven WAR và tích hợp HTTP. `mvn clean test` chạy **86/86 test pass** trên PostgreSQL 16.15; WAR deploy thành công trên Tomcat 10.1.61; các luồng dashboard, sách, thành viên, mượn/trả, lịch sử, quá hạn, CSRF 403 và lỗi 400/404/409/500 đã được kiểm chứng thực tế. Chi tiết trong `docs/person2-controller-todo.md`.
 
 ## 1. Cấu trúc dự án
 
@@ -199,19 +199,18 @@ Tất cả JSP và tag dùng chung đã biên dịch bằng Tomcat `JspC` (16 fi
 | JSP / CSS / JS | ✅ Hoàn thành | — |
 | Tài liệu database, thiết kế, audit runtime | ✅ Hoàn thành | — |
 | Dọn dead code + gom hằng số (`AppConfig`) | ✅ Hoàn thành (2026-11-01) | — |
-| Checklist lỗi ngầm cho Controller/Service | ✅ Đã tạo `docs/person2-controller-todo.md` | 🔲 Phải thực hiện |
-| `pom.xml`, Maven Wrapper | ❌ Chưa có | Person 2 |
-| `web.xml`, `context.xml` | ❌ Chưa có | Person 2 |
-| Service, Controller/Servlet, Filter | ❌ Chưa có | Person 2 |
-| WAR, Tomcat deployment, HTTP flow | ❌ Chưa có | Person 2 |
-| Surefire / `mvn test` | ❌ Chưa có | Person 2 |
+| Checklist lỗi ngầm cho Controller/Service | ✅ Đã tạo `docs/person2-controller-todo.md` | ✅ Đã xử lý và kiểm chứng |
+| `pom.xml`, Maven Wrapper | — | ✅ Đã có |
+| `web.xml`, `context.xml` | — | ✅ Đã có |
+| Service, Controller/Servlet, Filter | — | ✅ Đã có |
+| WAR, Tomcat deployment, HTTP flow | — | ✅ WAR deploy Tomcat 10.1.61; HTTP smoke test đạt |
+| Surefire / `mvn test` | — | ✅ `mvn clean test`: 86/86 pass |
 
 ## 6. Known gaps (chưa làm, chờ Person 2 hoặc nhóm quyết định)
 
-- Chưa có `pom.xml` / Maven Wrapper, nên chưa có `mvn test`, `mvn package`, WAR.
-- Chưa có `web.xml`, `context.xml`, Controller, Service, Filter, transaction orchestration.
-- Chưa triển khai HTTP / Tomcat deployment, chưa kiểm tra luồng end-to-end qua trình duyệt.
-- 8 lỗi ngầm cụ thể ở đường Controller/Service (overdue display, `book.authors`, `today`, `equals`/`hashCode`, CSRF, build, integration tests) được liệt kê trong `docs/person2-controller-todo.md`.
+- Maven/WAR/Tomcat/HTTP đã hoàn tất; `mvn clean test` pass 86/86 và WAR đã deploy trên Tomcat 10.1.61.
+- Hai quyết định còn thuộc Person 1: `equals`/`hashCode` cho entity chưa có id và default `LoanSearchCriteria.today`; Service đã xử lý an toàn nên không chặn ứng dụng.
+- Các lỗi ngầm còn lại và trạng thái kiểm chứng được liệt kê trong `docs/person2-controller-todo.md`.
 - Các trigger khóa bản sao / chặn thành viên `INACTIVE` mượn sách (E01/E02) **chưa thêm vào database chính** — cần thống nhất cơ chế khóa và thứ tự transaction với Person 2 trước khi áp dụng.
 - Unique cho tên tác giả / nhà xuất bản (E09) cần nhóm chốt quy tắc trùng tên trước khi đặt constraint.
 - Quy tắc ngày mượn/trả không được ở tương lai (E11), kiểu `updated_at`/`TIMESTAMPTZ` (E13/E14), soft-delete (E21) là quyết định nghiệp vụ, chưa áp dụng.
