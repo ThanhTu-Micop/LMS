@@ -2,7 +2,7 @@ package com.library.service.impl;
 
 import com.library.config.AppConfig;
 import com.library.config.ConnectionFactory;
-import com.library.config.DatabaseConnection;
+import com.library.config.DatabaseConnectionFactory;
 import com.library.dao.AuthorDAO;
 import com.library.dao.BookAuthorDAO;
 import com.library.dao.BookCopyDAO;
@@ -40,15 +40,10 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 
 /**
- * Default {@link BookService} implementation.
- *
- * <p>All write operations run inside one transaction. Validation is performed before the
- * SQL statements so the controller can show field-specific messages; the database
- * constraints remain the final backstop and their SQLState values are translated.
+ * Book business logic: search, detail, create, update, and delete.
  */
 public class BookServiceImpl implements BookService {
 
@@ -69,35 +64,18 @@ public class BookServiceImpl implements BookService {
     private final ConnectionFactory connectionFactory;
 
     public BookServiceImpl() {
-        this(() -> DatabaseConnection.getConnection());
+        this(new DatabaseConnectionFactory());
     }
 
     public BookServiceImpl(ConnectionFactory connectionFactory) {
-        this(new JdbcBookDAO(), new JdbcBookAuthorDAO(), new JdbcBookCopyDAO(),
-                new JdbcPublisherDAO(), new JdbcCategoryDAO(), new JdbcAuthorDAO(),
-                new JdbcLoanDAO(), connectionFactory);
-    }
-
-    public BookServiceImpl(BookDAO bookDAO, BookAuthorDAO bookAuthorDAO, BookCopyDAO bookCopyDAO,
-                           PublisherDAO publisherDAO, CategoryDAO categoryDAO,
-                           AuthorDAO authorDAO, LoanDAO loanDAO) {
-        this(bookDAO, bookAuthorDAO, bookCopyDAO, publisherDAO, categoryDAO, authorDAO, loanDAO,
-                () -> DatabaseConnection.getConnection());
-    }
-
-    public BookServiceImpl(BookDAO bookDAO, BookAuthorDAO bookAuthorDAO, BookCopyDAO bookCopyDAO,
-                           PublisherDAO publisherDAO, CategoryDAO categoryDAO,
-                           AuthorDAO authorDAO, LoanDAO loanDAO,
-                           ConnectionFactory connectionFactory) {
-        this.bookDAO = Objects.requireNonNull(bookDAO, "bookDAO must not be null");
-        this.bookAuthorDAO = Objects.requireNonNull(bookAuthorDAO, "bookAuthorDAO must not be null");
-        this.bookCopyDAO = Objects.requireNonNull(bookCopyDAO, "bookCopyDAO must not be null");
-        this.publisherDAO = Objects.requireNonNull(publisherDAO, "publisherDAO must not be null");
-        this.categoryDAO = Objects.requireNonNull(categoryDAO, "categoryDAO must not be null");
-        this.authorDAO = Objects.requireNonNull(authorDAO, "authorDAO must not be null");
-        this.loanDAO = Objects.requireNonNull(loanDAO, "loanDAO must not be null");
-        this.connectionFactory = Objects.requireNonNull(connectionFactory,
-                "connectionFactory must not be null");
+        this.bookDAO = new JdbcBookDAO();
+        this.bookAuthorDAO = new JdbcBookAuthorDAO();
+        this.bookCopyDAO = new JdbcBookCopyDAO();
+        this.publisherDAO = new JdbcPublisherDAO();
+        this.categoryDAO = new JdbcCategoryDAO();
+        this.authorDAO = new JdbcAuthorDAO();
+        this.loanDAO = new JdbcLoanDAO();
+        this.connectionFactory = connectionFactory;
     }
 
     @Override
@@ -113,8 +91,10 @@ public class BookServiceImpl implements BookService {
     @Override
     public Book getBookById(int bookId) {
         try (Connection connection = connectionFactory.open()) {
-            Book book = bookDAO.findById(connection, bookId)
-                    .orElseThrow(() -> new NotFoundException("Book " + bookId + " was not found."));
+            Book book = bookDAO.findById(connection, bookId).orElse(null);
+            if (book == null) {
+                throw new NotFoundException("Book " + bookId + " was not found.");
+            }
             book.setAuthors(bookAuthorDAO.findByBookId(connection, bookId));
             return book;
         } catch (SQLException e) {
@@ -133,63 +113,105 @@ public class BookServiceImpl implements BookService {
 
     @Override
     public int createBook(Book book, List<Integer> authorIds, int initialCopyCount) {
-        Objects.requireNonNull(book, "book must not be null");
-        try {
-            return TransactionManager.inTransaction(connectionFactory, connection -> {
-                validateBook(connection, book, null);
-                List<Integer> validatedAuthorIds = validateAuthors(connection, authorIds);
-                validateInitialCopyCount(initialCopyCount);
+        if (book == null) {
+            throw new IllegalArgumentException("Book must not be null.");
+        }
 
-                bookDAO.insert(connection, book);
-                bookAuthorDAO.replaceForBook(connection, book.getBookId(), validatedAuthorIds);
-                createInitialCopies(connection, book.getBookId(), initialCopyCount);
-                return book.getBookId();
-            });
+        Connection connection = null;
+        try {
+            connection = TransactionManager.begin(connectionFactory);
+
+            validateBook(connection, book, null);
+            List<Integer> validatedAuthorIds = validateAuthors(connection, authorIds);
+            validateInitialCopyCount(initialCopyCount);
+
+            bookDAO.insert(connection, book);
+            bookAuthorDAO.replaceForBook(connection, book.getBookId(), validatedAuthorIds);
+            createInitialCopies(connection, book.getBookId(), initialCopyCount);
+
+            TransactionManager.commit(connection);
+            return book.getBookId();
         } catch (DataAccessException e) {
+            TransactionManager.rollback(connection);
             throw translateWriteFailure(e, "book");
+        } catch (SQLException e) {
+            TransactionManager.rollback(connection);
+            throw new DataAccessException("Could not create book", e);
+        } catch (RuntimeException e) {
+            TransactionManager.rollback(connection);
+            throw e;
+        } finally {
+            TransactionManager.close(connection);
         }
     }
 
     @Override
     public void updateBook(Book book, List<Integer> authorIds) {
-        Objects.requireNonNull(book, "book must not be null");
+        if (book == null) {
+            throw new IllegalArgumentException("Book must not be null.");
+        }
         if (book.getBookId() == null) {
             throw new ValidationException("id", "Select a book to update.");
         }
-        try {
-            TransactionManager.inTransaction(connectionFactory, connection -> {
-                bookDAO.findById(connection, book.getBookId())
-                        .orElseThrow(() -> new NotFoundException(
-                                "Book " + book.getBookId() + " was not found."));
-                validateBook(connection, book, book.getBookId());
-                List<Integer> validatedAuthorIds = validateAuthors(connection, authorIds);
 
-                bookDAO.update(connection, book);
-                bookAuthorDAO.replaceForBook(connection, book.getBookId(), validatedAuthorIds);
-                return null;
-            });
+        Connection connection = null;
+        try {
+            connection = TransactionManager.begin(connectionFactory);
+
+            if (!bookDAO.findById(connection, book.getBookId()).isPresent()) {
+                throw new NotFoundException("Book " + book.getBookId() + " was not found.");
+            }
+            validateBook(connection, book, book.getBookId());
+            List<Integer> validatedAuthorIds = validateAuthors(connection, authorIds);
+
+            bookDAO.update(connection, book);
+            bookAuthorDAO.replaceForBook(connection, book.getBookId(), validatedAuthorIds);
+
+            TransactionManager.commit(connection);
         } catch (DataAccessException e) {
+            TransactionManager.rollback(connection);
             throw translateWriteFailure(e, "book");
+        } catch (SQLException e) {
+            TransactionManager.rollback(connection);
+            throw new DataAccessException("Could not update book", e);
+        } catch (RuntimeException e) {
+            TransactionManager.rollback(connection);
+            throw e;
+        } finally {
+            TransactionManager.close(connection);
         }
     }
 
     @Override
     public void deleteBook(int bookId) {
+        Connection connection = null;
         try {
-            TransactionManager.inTransaction(connectionFactory, connection -> {
-                bookDAO.findById(connection, bookId)
-                        .orElseThrow(() -> new NotFoundException("Book " + bookId + " was not found."));
-                if (loanDAO.existsByBookId(connection, bookId)) {
-                    throw new BusinessRuleException(
-                            "This book cannot be deleted because it has loan history.");
-                }
-                bookAuthorDAO.deleteByBookId(connection, bookId);
-                bookCopyDAO.deleteByBookId(connection, bookId);
-                bookDAO.delete(connection, bookId);
-                return null;
-            });
+            connection = TransactionManager.begin(connectionFactory);
+
+            if (!bookDAO.findById(connection, bookId).isPresent()) {
+                throw new NotFoundException("Book " + bookId + " was not found.");
+            }
+            if (loanDAO.existsByBookId(connection, bookId)) {
+                throw new BusinessRuleException(
+                        "This book cannot be deleted because it has loan history.");
+            }
+
+            bookAuthorDAO.deleteByBookId(connection, bookId);
+            bookCopyDAO.deleteByBookId(connection, bookId);
+            bookDAO.delete(connection, bookId);
+
+            TransactionManager.commit(connection);
         } catch (DataAccessException e) {
+            TransactionManager.rollback(connection);
             throw translateWriteFailure(e, "book");
+        } catch (SQLException e) {
+            TransactionManager.rollback(connection);
+            throw new DataAccessException("Could not delete book", e);
+        } catch (RuntimeException e) {
+            TransactionManager.rollback(connection);
+            throw e;
+        } finally {
+            TransactionManager.close(connection);
         }
     }
 

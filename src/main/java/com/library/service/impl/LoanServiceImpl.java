@@ -1,7 +1,7 @@
 package com.library.service.impl;
 
 import com.library.config.ConnectionFactory;
-import com.library.config.DatabaseConnection;
+import com.library.config.DatabaseConnectionFactory;
 import com.library.dao.BookCopyDAO;
 import com.library.dao.LoanDAO;
 import com.library.dao.MemberDAO;
@@ -29,16 +29,9 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
 
 /**
- * Default {@link LoanService} implementation.
- *
- * <p>Borrow and return operations follow the documented lock order: lock the copy (borrow)
- * or loan (return), validate, mutate both records, and require one affected row per update.
- * The caller transaction is owned by {@link TransactionManager}; any runtime failure rolls
- * the whole unit of work back.
+ * Loan business logic: borrowing, returning, history, and overdue reports.
  */
 public class LoanServiceImpl implements LoanService {
 
@@ -48,24 +41,14 @@ public class LoanServiceImpl implements LoanService {
     private final ConnectionFactory connectionFactory;
 
     public LoanServiceImpl() {
-        this(() -> DatabaseConnection.getConnection());
+        this(new DatabaseConnectionFactory());
     }
 
     public LoanServiceImpl(ConnectionFactory connectionFactory) {
-        this(new JdbcLoanDAO(), new JdbcBookCopyDAO(), new JdbcMemberDAO(), connectionFactory);
-    }
-
-    public LoanServiceImpl(LoanDAO loanDAO, BookCopyDAO bookCopyDAO, MemberDAO memberDAO) {
-        this(loanDAO, bookCopyDAO, memberDAO, () -> DatabaseConnection.getConnection());
-    }
-
-    public LoanServiceImpl(LoanDAO loanDAO, BookCopyDAO bookCopyDAO, MemberDAO memberDAO,
-                           ConnectionFactory connectionFactory) {
-        this.loanDAO = Objects.requireNonNull(loanDAO, "loanDAO must not be null");
-        this.bookCopyDAO = Objects.requireNonNull(bookCopyDAO, "bookCopyDAO must not be null");
-        this.memberDAO = Objects.requireNonNull(memberDAO, "memberDAO must not be null");
-        this.connectionFactory = Objects.requireNonNull(connectionFactory,
-                "connectionFactory must not be null");
+        this.loanDAO = new JdbcLoanDAO();
+        this.bookCopyDAO = new JdbcBookCopyDAO();
+        this.memberDAO = new JdbcMemberDAO();
+        this.connectionFactory = connectionFactory;
     }
 
     @Override
@@ -73,6 +56,7 @@ public class LoanServiceImpl implements LoanService {
         LoanSearchCriteria effective = criteria != null ? criteria : new LoanSearchCriteria();
         LocalDate today = LocalDate.now();
         effective.setToday(today);
+
         try (Connection connection = connectionFactory.open()) {
             return enrichPage(loanDAO.search(connection, effective), today);
         } catch (SQLException e) {
@@ -86,6 +70,7 @@ public class LoanServiceImpl implements LoanService {
         LocalDate today = LocalDate.now();
         effective.setOverdueOnly(Boolean.TRUE);
         effective.setToday(today);
+
         try (Connection connection = connectionFactory.open()) {
             return enrichPage(loanDAO.search(connection, effective), today);
         } catch (SQLException e) {
@@ -145,47 +130,59 @@ public class LoanServiceImpl implements LoanService {
             throw new ValidationException("loanDate", "Loan date cannot be in the future.");
         }
 
+        Connection connection = null;
         try {
-            return TransactionManager.inTransaction(connectionFactory, connection -> {
-                BookCopy copy = bookCopyDAO.findByIdForUpdate(connection, copyId)
-                        .orElseThrow(() -> new ValidationException(
-                                "copyId", "The selected copy does not exist."));
-                if (copy.getStatus() != CopyStatus.AVAILABLE) {
-                    throw new BusinessRuleException(
-                            "This copy is not available for borrowing (status: " + copy.getStatus() + ").");
-                }
-                Optional<Loan> existingActiveLoan =
-                        loanDAO.findActiveByCopyId(connection, copyId);
-                if (existingActiveLoan.isPresent()) {
-                    throw new BusinessRuleException("This copy already has an active loan.");
-                }
+            connection = TransactionManager.begin(connectionFactory);
 
-                Member member = memberDAO.findById(connection, memberId)
-                        .orElseThrow(() -> new ValidationException(
-                                "memberId", "The selected member does not exist."));
-                if (member.getStatus() != MemberStatus.ACTIVE) {
-                    throw new BusinessRuleException(
-                            "Inactive members cannot borrow books.");
-                }
+            BookCopy copy = bookCopyDAO.findByIdForUpdate(connection, copyId).orElse(null);
+            if (copy == null) {
+                throw new ValidationException("copyId", "The selected copy does not exist.");
+            }
+            if (copy.getStatus() != CopyStatus.AVAILABLE) {
+                throw new BusinessRuleException(
+                        "This copy is not available for borrowing (status: " + copy.getStatus() + ").");
+            }
+            Loan existingActiveLoan = loanDAO.findActiveByCopyId(connection, copyId).orElse(null);
+            if (existingActiveLoan != null) {
+                throw new BusinessRuleException("This copy already has an active loan.");
+            }
 
-                Loan loan = new Loan();
-                loan.setCopyId(copyId);
-                loan.setMemberId(memberId);
-                loan.setLoanDate(effectiveLoanDate);
-                loan.setDueDate(LoanPolicy.dueDate(effectiveLoanDate));
-                loan.setReturnDate(null);
-                loan.setStatus(LoanStatus.ACTIVE);
-                loanDAO.insert(connection, loan);
+            Member member = memberDAO.findById(connection, memberId).orElse(null);
+            if (member == null) {
+                throw new ValidationException("memberId", "The selected member does not exist.");
+            }
+            if (member.getStatus() != MemberStatus.ACTIVE) {
+                throw new BusinessRuleException("Inactive members cannot borrow books.");
+            }
 
-                int updatedRows = bookCopyDAO.updateStatus(connection, copyId, CopyStatus.BORROWED);
-                if (updatedRows != 1) {
-                    throw new BusinessRuleException(
-                            "The copy could not be marked as borrowed. Please try again.");
-                }
-                return loan;
-            });
+            Loan loan = new Loan();
+            loan.setCopyId(copyId);
+            loan.setMemberId(memberId);
+            loan.setLoanDate(effectiveLoanDate);
+            loan.setDueDate(LoanPolicy.dueDate(effectiveLoanDate));
+            loan.setReturnDate(null);
+            loan.setStatus(LoanStatus.ACTIVE);
+            loanDAO.insert(connection, loan);
+
+            int updatedRows = bookCopyDAO.updateStatus(connection, copyId, CopyStatus.BORROWED);
+            if (updatedRows != 1) {
+                throw new BusinessRuleException(
+                        "The copy could not be marked as borrowed. Please try again.");
+            }
+
+            TransactionManager.commit(connection);
+            return loan;
         } catch (DataAccessException e) {
+            TransactionManager.rollback(connection);
             throw translateBorrowFailure(e);
+        } catch (SQLException e) {
+            TransactionManager.rollback(connection);
+            throw new DataAccessException("Could not borrow book", e);
+        } catch (RuntimeException e) {
+            TransactionManager.rollback(connection);
+            throw e;
+        } finally {
+            TransactionManager.close(connection);
         }
     }
 
@@ -201,45 +198,59 @@ public class LoanServiceImpl implements LoanService {
             throw new ValidationException("returnDate", "Return date cannot be in the future.");
         }
 
+        Connection connection = null;
         try {
-            TransactionManager.inTransaction(connectionFactory, connection -> {
-                Loan loan = loanDAO.findByIdForUpdate(connection, loanId)
-                        .orElseThrow(() -> new ValidationException(
-                                "loanId", "The selected loan does not exist."));
-                if (loan.getStatus() != LoanStatus.ACTIVE || loan.getReturnDate() != null) {
-                    throw new BusinessRuleException("This loan has already been returned.");
-                }
-                if (!LoanPolicy.isConsistent(loan)) {
-                    throw new BusinessRuleException(
-                            "The loan record is inconsistent and cannot be returned.");
-                }
-                if (effectiveReturnDate.isBefore(loan.getLoanDate())) {
-                    throw new ValidationException(
-                            "returnDate", "Return date cannot be before the loan date.");
-                }
+            connection = TransactionManager.begin(connectionFactory);
 
-                BookCopy copy = bookCopyDAO.findByIdForUpdate(connection, loan.getCopyId())
-                        .orElseThrow(() -> new BusinessRuleException(
-                                "The copy linked to this loan no longer exists."));
-                if (copy.getStatus() != CopyStatus.BORROWED) {
-                    throw new BusinessRuleException(
-                            "The copy status is inconsistent with the active loan.");
-                }
+            Loan loan = loanDAO.findByIdForUpdate(connection, loanId).orElse(null);
+            if (loan == null) {
+                throw new ValidationException("loanId", "The selected loan does not exist.");
+            }
+            if (loan.getStatus() != LoanStatus.ACTIVE || loan.getReturnDate() != null) {
+                throw new BusinessRuleException("This loan has already been returned.");
+            }
+            if (!LoanPolicy.isConsistent(loan)) {
+                throw new BusinessRuleException(
+                        "The loan record is inconsistent and cannot be returned.");
+            }
+            if (effectiveReturnDate.isBefore(loan.getLoanDate())) {
+                throw new ValidationException(
+                        "returnDate", "Return date cannot be before the loan date.");
+            }
 
-                int returnedRows = loanDAO.markReturned(connection, loanId, effectiveReturnDate);
-                if (returnedRows != 1) {
-                    throw new BusinessRuleException(
-                            "The loan could not be marked as returned. Please try again.");
-                }
-                int updatedRows = bookCopyDAO.updateStatus(connection, copy.getCopyId(), CopyStatus.AVAILABLE);
-                if (updatedRows != 1) {
-                    throw new BusinessRuleException(
-                            "The copy could not be marked as available. Please try again.");
-                }
-                return null;
-            });
+            BookCopy copy = bookCopyDAO.findByIdForUpdate(connection, loan.getCopyId()).orElse(null);
+            if (copy == null) {
+                throw new BusinessRuleException(
+                        "The copy linked to this loan no longer exists.");
+            }
+            if (copy.getStatus() != CopyStatus.BORROWED) {
+                throw new BusinessRuleException(
+                        "The copy status is inconsistent with the active loan.");
+            }
+
+            int returnedRows = loanDAO.markReturned(connection, loanId, effectiveReturnDate);
+            if (returnedRows != 1) {
+                throw new BusinessRuleException(
+                        "The loan could not be marked as returned. Please try again.");
+            }
+            int updatedRows = bookCopyDAO.updateStatus(connection, copy.getCopyId(), CopyStatus.AVAILABLE);
+            if (updatedRows != 1) {
+                throw new BusinessRuleException(
+                        "The copy could not be marked as available. Please try again.");
+            }
+
+            TransactionManager.commit(connection);
         } catch (DataAccessException e) {
+            TransactionManager.rollback(connection);
             throw translateReturnFailure(e);
+        } catch (SQLException e) {
+            TransactionManager.rollback(connection);
+            throw new DataAccessException("Could not return loan", e);
+        } catch (RuntimeException e) {
+            TransactionManager.rollback(connection);
+            throw e;
+        } finally {
+            TransactionManager.close(connection);
         }
     }
 

@@ -9,10 +9,6 @@ import java.util.Map;
 
 /**
  * Small request-parsing helpers shared by the servlets.
- *
- * <p>Malformed values are recorded in the supplied field-error map instead of throwing, so
- * one submission can report several problems at once. Missing values stay {@code null} and
- * are validated by the service layer.
  */
 final class RequestParams {
 
@@ -27,11 +23,6 @@ final class RequestParams {
         }
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
-    }
-
-    /** Returns the raw parameter value, or {@code null}; useful when preserving user input. */
-    static String raw(HttpServletRequest request, String name) {
-        return request.getParameter(name);
     }
 
     /** Parses an optional integer, recording a field error when malformed. */

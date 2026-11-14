@@ -1,7 +1,7 @@
 package com.library.service.impl;
 
 import com.library.config.ConnectionFactory;
-import com.library.config.DatabaseConnection;
+import com.library.config.DatabaseConnectionFactory;
 import com.library.dao.MemberDAO;
 import com.library.dao.jdbc.JdbcMemberDAO;
 import com.library.exception.BusinessRuleException;
@@ -21,14 +21,10 @@ import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.regex.Pattern;
 
 /**
- * Default {@link MemberService} implementation.
- *
- * <p>Registration and update run inside one transaction. Uniqueness is checked before the
- * INSERT/UPDATE and the database unique indexes remain the final backstop.
+ * Member business logic: search, detail, create, update, and active-member lookup.
  */
 public class MemberServiceImpl implements MemberService {
 
@@ -42,21 +38,12 @@ public class MemberServiceImpl implements MemberService {
     private final ConnectionFactory connectionFactory;
 
     public MemberServiceImpl() {
-        this(() -> DatabaseConnection.getConnection());
+        this(new DatabaseConnectionFactory());
     }
 
     public MemberServiceImpl(ConnectionFactory connectionFactory) {
-        this(new JdbcMemberDAO(), connectionFactory);
-    }
-
-    public MemberServiceImpl(MemberDAO memberDAO) {
-        this(memberDAO, () -> DatabaseConnection.getConnection());
-    }
-
-    public MemberServiceImpl(MemberDAO memberDAO, ConnectionFactory connectionFactory) {
-        this.memberDAO = Objects.requireNonNull(memberDAO, "memberDAO must not be null");
-        this.connectionFactory = Objects.requireNonNull(connectionFactory,
-                "connectionFactory must not be null");
+        this.memberDAO = new JdbcMemberDAO();
+        this.connectionFactory = connectionFactory;
     }
 
     @Override
@@ -72,8 +59,11 @@ public class MemberServiceImpl implements MemberService {
     @Override
     public Member getMemberById(int memberId) {
         try (Connection connection = connectionFactory.open()) {
-            return memberDAO.findById(connection, memberId)
-                    .orElseThrow(() -> new NotFoundException("Member " + memberId + " was not found."));
+            Member member = memberDAO.findById(connection, memberId).orElse(null);
+            if (member == null) {
+                throw new NotFoundException("Member " + memberId + " was not found.");
+            }
+            return member;
         } catch (SQLException e) {
             throw new DataAccessException("Could not open a database connection to load member " + memberId, e);
         }
@@ -81,39 +71,70 @@ public class MemberServiceImpl implements MemberService {
 
     @Override
     public int createMember(Member member) {
-        Objects.requireNonNull(member, "member must not be null");
+        if (member == null) {
+            throw new IllegalArgumentException("Member must not be null.");
+        }
+
+        Connection connection = null;
         try {
-            return TransactionManager.inTransaction(connectionFactory, connection -> {
-                validateMember(connection, member, null);
-                memberDAO.insert(connection, member);
-                return member.getMemberId();
-            });
+            connection = TransactionManager.begin(connectionFactory);
+
+            validateMember(connection, member, null);
+            memberDAO.insert(connection, member);
+
+            TransactionManager.commit(connection);
+            return member.getMemberId();
         } catch (DataAccessException e) {
+            TransactionManager.rollback(connection);
             throw translateWriteFailure(e);
+        } catch (SQLException e) {
+            TransactionManager.rollback(connection);
+            throw new DataAccessException("Could not create member", e);
+        } catch (RuntimeException e) {
+            TransactionManager.rollback(connection);
+            throw e;
+        } finally {
+            TransactionManager.close(connection);
         }
     }
 
     @Override
     public void updateMember(Member member) {
-        Objects.requireNonNull(member, "member must not be null");
+        if (member == null) {
+            throw new IllegalArgumentException("Member must not be null.");
+        }
         if (member.getMemberId() == null) {
             throw new ValidationException("id", "Select a member to update.");
         }
+
+        Connection connection = null;
         try {
-            TransactionManager.inTransaction(connectionFactory, connection -> {
-                Member existing = memberDAO.findById(connection, member.getMemberId())
-                        .orElseThrow(() -> new NotFoundException(
-                                "Member " + member.getMemberId() + " was not found."));
-                validateMember(connection, member, member.getMemberId());
-                if (MemberStatus.INACTIVE == member.getStatus() && existing.getActiveLoanCount() > 0) {
-                    throw new BusinessRuleException(
-                            "This member cannot be deactivated while active loans exist.");
-                }
-                memberDAO.update(connection, member);
-                return null;
-            });
+            connection = TransactionManager.begin(connectionFactory);
+
+            Member existing = memberDAO.findById(connection, member.getMemberId()).orElse(null);
+            if (existing == null) {
+                throw new NotFoundException("Member " + member.getMemberId() + " was not found.");
+            }
+            validateMember(connection, member, member.getMemberId());
+            if (MemberStatus.INACTIVE == member.getStatus() && existing.getActiveLoanCount() > 0) {
+                throw new BusinessRuleException(
+                        "This member cannot be deactivated while active loans exist.");
+            }
+
+            memberDAO.update(connection, member);
+
+            TransactionManager.commit(connection);
         } catch (DataAccessException e) {
+            TransactionManager.rollback(connection);
             throw translateWriteFailure(e);
+        } catch (SQLException e) {
+            TransactionManager.rollback(connection);
+            throw new DataAccessException("Could not update member", e);
+        } catch (RuntimeException e) {
+            TransactionManager.rollback(connection);
+            throw e;
+        } finally {
+            TransactionManager.close(connection);
         }
     }
 

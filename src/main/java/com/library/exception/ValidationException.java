@@ -48,20 +48,6 @@ public class ValidationException extends LibraryException {
         return Collections.unmodifiableList(globalErrors);
     }
 
-    public boolean hasFieldErrors() {
-        return !fieldErrors.isEmpty();
-    }
-
-    public ValidationException addFieldError(String field, String message) {
-        fieldErrors.put(field, message);
-        return this;
-    }
-
-    public ValidationException addGlobalError(String message) {
-        globalErrors.add(message);
-        return this;
-    }
-
     /**
      * Returns the first user-facing message, preferring field errors.
      */

@@ -2,9 +2,9 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.8 |
-| Date | 2026-11-13 |
-| Status | **Complete for the agreed MVP scope:** Person 1 DAO/UI and Person 2 Service/Controller are implemented; `mvn clean test` passes 89/89; the WAR deploys on Tomcat 10.1.61; all primary HTTP flows, CSRF rejection, 404/409/400 handling, overdue badges, and book-detail authors were verified against PostgreSQL 16.15 |
+| Version | 1.9 |
+| Date | 2026-11-14 |
+| Status | **Complete for the agreed MVP scope:** Person 1 DAO/UI and Person 2 Service/Controller are implemented; `mvn clean package` passes 89/89 and builds the WAR; the WAR deploys on Tomcat 10.1.61; all primary HTTP flows, CSRF rejection, 404/409/400 handling, overdue badges, and book-detail authors were verified against PostgreSQL 16.15. Person 2 code uses explicit JDBC transactions and course-level Java style |
 | Person 1 | Database, SQL, JDBC/DAO, UI/UX |
 | Person 2 | Controller, Service/business rules, integration |
 | Supersedes | Initial Phase 1 full-stack plan and the Person 1 scope revision |
@@ -29,7 +29,7 @@ Authentication and role-based authorization are outside the current MVP scope. T
 
 | Item | Status |
 |---|---|
-| Application source code | Person 1 source present: 39 main Java files, 14 test source files (12 test classes plus `TestDatabase` and `TestFixtures`), 15 JSPs plus 1 shared tag, CSS/JS, and SQL scripts |
+| Application source code | Full source present: 76 main Java files, 18 test source files (16 test classes plus `TestDatabase` and `TestFixtures`), 15 JSPs plus 1 shared tag, CSS/JS, and SQL scripts |
 | Shared code | `JdbcSupport`, `AbstractNamedEntityDAO<T>`, `PageCriteria`, `TestFixtures`, and `pagination.tag` remove repeated JDBC, criteria, fixture, and pagination code |
 | Repository contents | `docs/`, `src/main/java`, `src/main/resources/db`, `src/main/webapp`, `src/test/java`, `pom.xml`, Maven Wrapper, and `WEB-INF/web.xml` |
 | Git repository | Initialized on `main` at `b499748` with `origin`; `feature/test-suite-and-vietnamese-search` is fully merged and retained (not deleted) |
@@ -43,7 +43,7 @@ Authentication and role-based authorization are outside the current MVP scope. T
 | Runtime/Servlet namespace decision | **Resolved:** Tomcat 10.1 + Jakarta Servlet 6.0 + JSP 3.1 + JSTL 3.0.1 |
 | Project build | **Complete:** `pom.xml`, Maven Wrapper, `web.xml`, Jakarta dependencies, Surefire, and `maven-war-plugin`; `target/library-management-system.war` builds successfully |
 | Person 1 implementation | **Complete for the agreed scope:** schema, seed, models, DAO interfaces/implementations, JSP/CSS/JS, DAO tests, and docs |
-| Person 2 implementation | **Complete for the agreed scope:** Services, Servlets, transaction boundaries, SQLState translation, CSRF/flash filters, Maven WAR, deployment, and HTTP integration |
+| Person 2 implementation | **Complete for the agreed scope:** Services, Servlets, explicit JDBC transaction boundaries, SQLState translation, CSRF/flash filters, Maven WAR, deployment, and HTTP integration |
 | Phase 2 | **PASS:** `mvn clean test` = 89/89; WAR deployed on Tomcat 10.1.61; HTTP smoke tests completed on 2026-11-13 |
 
 ### Completed integration evidence (2026-11-13)
@@ -79,6 +79,17 @@ At that point, `docs/java-concepts-mapping.md` marked the concepts evidenced by 
 | Course-level review | Removed the `IntConsumer` generated-key callback; `JdbcSupport.insert` now returns the generated ID and each DAO sets it. Converted 19 method references to 15 `RowMapper` lambdas and removed `@FunctionalInterface`. Replaced `List<?>` with `List<Object>`, `java.nio.file` with `java.io.File`, and `String.isBlank()` with `String.trim().isEmpty()` |
 | Retained deliberately | `Page<T>`, `AbstractNamedEntityDAO<T>`, `Optional<T>`, `Page<?>`, `LocalDate`/`LocalDateTime`; rationale is recorded in `docs/java-concepts-mapping.md` |
 | Re-verification | 39/39 main files, 14/14 test files, 74/74 tests pass, 15/15 JUnit containers successful (2026-11-07) |
+
+### Recent Person 2 changes (2026-11-14)
+
+| Change | Detail |
+|---|---|
+| Transaction style | Replaced `TransactionManager.inTransaction(...)` and its nested functional interface with static `begin`/`commit`/`rollback`/`close` helpers. Each service method now uses one `Connection`, `try/catch/finally`, and explicit commit/rollback. |
+| Null and optional handling | Removed `Objects.requireNonNull` and `Optional.orElseThrow(...)` from service code; explicit guards return `ValidationException`, `NotFoundException`, or `BusinessRuleException`. |
+| Unused code | Removed unused service constructor overloads, `SqlStateMapper.friendlyMessage`, `ValidationException.hasFieldErrors/addFieldError/addGlobalError`, and `RequestParams.raw`. |
+| CSRF | Replaced `SecureRandom`/`MessageDigest`/`Base64` with `UUID.randomUUID().toString()` and `String.equals`. |
+| Java style | Production retains exactly 15 `RowMapper` lambdas in the DAO layer; services and controllers use plain loops, no method references, no streams, and no `@FunctionalInterface`. |
+| Re-verification | `mvn clean package`: 76 main files, 18 test files, 89/89 tests pass, 0 failures/errors/skips, WAR built successfully (2026-11-14). |
 
 ## 3. Mandatory Technical Constraints
 
@@ -205,9 +216,9 @@ The project owner approved the stable baseline on 2026-10-24. No university requ
 | Tomcat `servlet-api.jar` contains Jakarta `HttpServlet` | **PASS** | `jakarta/servlet/http/HttpServlet.class` present |
 | PostgreSQL databases and application role | **PASS** | `library_db`, `library_test`, and `library_app` connection verified |
 | JDBC driver smoke test | **PASS** | Driver `42.7.14`, server `16.15`, `SELECT 1` returned `1` |
-| Main and test source compilation | **PASS** | `javac --release 17 -encoding UTF-8`: 39/39 main files and 14/14 test files compiled (re-run 2026-11-07) |
+| Main and test source compilation | **PASS** | Maven `maven.compiler.release=17`: 76/76 main files and 18/18 test files compiled (2026-11-14) |
 | Schema, seed, and constraints | **PASS** | Applied to `library_db` and `library_test`; 8 tables, 11 named indexes plus 3 inline unique-constraint indexes; seed counts `3/4/4/4/8/3/3/4` |
-| DAO tests | **PASS (standalone)** | JUnit Platform Console: 74 tests found, 74 successful, 0 failed |
+| DAO tests | **PASS** | Maven Surefire: 89 tests found, 89 successful, 0 failed (2026-11-14); the earlier 74-test standalone run is historical |
 | JSP compilation | **PASS (standalone)** | Tomcat `JspC`: 16 generated Java files (15 JSPs + 1 tag), 16 class files, 0 errors |
 | Static EL property check | **PASS** | 320 expressions scanned; 214 model property references checked; no missing property |
 | Manual PK/FK/relation probes | **PASS** | 48 probes (PK, unique, FK insert/update, ON DELETE RESTRICT/CASCADE, active-loan partial unique, CHECK, orphan check) all pass inside a rolled-back transaction on `library_test` |
@@ -594,6 +605,8 @@ Person 2 must freeze:
 
 Person 2 owns transaction boundaries. Person 1 provides DAO lock/update primitives and database constraints.
 
+**Implemented form:** `TransactionManager.begin(ConnectionFactory)` opens a connection and calls `setAutoCommit(false)`. The service then calls DAOs, commits on success, rolls back in every `catch` path, and closes the connection in `finally`. This is deliberately written with plain JDBC rather than a callback or functional interface so it is easy to explain in a course review.
+
 ### Borrow
 
 1. Begin transaction.
@@ -704,23 +717,23 @@ Integration tests use a separate `library_test` database and are gated by test e
 
 ### Status
 
-Person 1 DAO tests exist and pass under the standalone JUnit Platform Console: 74 tests found, 74 successful, 0 failed, exit code 0 (re-run 2026-11-07 after the course-level review). Main sources compile with `javac --release 17` (39 files, 40 class files including the nested `JdbcSupport.RowMapper`), test sources compile (14 files), and all 15 JSPs plus the shared tag compile with Tomcat `JspC` and JSTL 3.0.1 (16 generated files, 0 errors). Additionally, 48 manual PK/FK/relation probes pass inside a rolled-back transaction on `library_test`. These are standalone-tool results, not Maven/Surefire results. No `mvn test`, `mvn package`, WAR deployment, or HTTP flow has been executed because Person 2's build and integration files do not exist.
+The project is complete and verified. Maven compiles 76 main files and 18 test files with `maven.compiler.release=17`; Surefire runs **89/89 tests** with 0 failures, 0 errors, and 0 skipped (2026-11-14). `mvn clean package` produces `target/library-management-system.war`; the WAR was deployed on Tomcat 10.1.61 and the primary HTTP flows, CSRF rejection, and 400/404/409/500 responses were verified on 2026-11-13. The 15 JSPs plus the shared tag compile with Tomcat `JspC`, and 48 manual PK/FK/relation probes pass inside a rolled-back transaction on `library_test`. The earlier 74-test standalone JUnit run is retained only as historical evidence.
 
 ## 14. Documentation Plan
 
 | Document | Owner | Status |
 |---|---|---|
-| `README.md` | Person 2 final; Person 1 DB/UI sections | Updated (Person 1 database/build sections written; full completion awaits Person 2 Maven/WAR sections) |
-| `docs/architecture.md` | Person 2; Person 1 reviews DB/UI | Planned |
+| `README.md` | Person 2 final; Person 1 DB/UI sections | **Updated (2026-11-14):** full build, test, deployment, and course-style status |
+| `docs/architecture.md` | Person 2; Person 1 reviews DB/UI | Not created; architecture is covered by this plan and `docs/class-design.md` |
 | `docs/database-design.md` | Person 1 | **Updated for the implemented schema** |
-| `docs/api-contract.md` | Split: Person 1 DAO/DB; Person 2 Service/Controller | Planned |
-| `docs/testing.md` | Split: Person 1 DB/DAO/UI; Person 2 Service/Controller | Planned |
+| `docs/api-contract.md` | Split: Person 1 DAO/DB; Person 2 Service/Controller | Not created; DAO/service contracts are documented in code Javadoc and this plan |
+| `docs/testing.md` | Split: Person 1 DB/DAO/UI; Person 2 Service/Controller | Not created; test evidence is in `docs/test-suite-report.md` and this plan |
 | `docs/implementation-plan.md` | Consolidated planning document | **Updated for the current implementation** |
-| `docs/java-concepts-mapping.md` | Person 1; Person 2 reviews own-code rows | **Updated with source evidence** |
+| `docs/java-concepts-mapping.md` | Person 1; Person 2 reviews own-code rows | **Updated 2026-11-14 with full-stack source evidence** |
 | `docs/runtime-toolchain-audit.md` | Person 1 | **Updated with implementation evidence** |
 | `docs/person1-implementation-plan.md` | Person 1 | **Implemented; retained as the original work breakdown** |
 | `docs/person2-controller-todo.md` | Person 2 | **COMPLETE:** all Controller/Service gaps and both previously Person 1-owned preferences implemented and verified |
-| `docs/test-suite-report.md` | Person 1 | **Recombined 74-test DAO suite; actual-run results recorded** |
+| `docs/test-suite-report.md` | Person 1 | **Recombined 74-test DAO suite; Maven status is recorded here and in the README** |
 
 ## 15. Phases and Gates
 
@@ -780,7 +793,8 @@ The agreed MVP scope is complete and verified. All previously open items are res
 
 1. `equals`/`hashCode` now use identity for unsaved entities (`id == null`) and the primary key for saved entities; `EntityIdentityTest` covers both cases.
 2. `LoanSearchCriteria.today` now defaults to `null`, and `JdbcLoanDAO` throws `IllegalStateException` for an overdue-only query without an explicit date; `LoanSearchCriteriaTest` and a DAO guard test cover the contract.
-3. `mvn clean test` passes 89/89.
-4. Keep the PostgreSQL and Tomcat versions in this document aligned with the deployment environment used for course acceptance.
+3. `mvn clean package` passes 89/89 and builds the WAR.
+4. The 2026-11-14 course-style review replaced the transaction callback with explicit JDBC calls and removed remaining advanced/unused constructs from Person 2 code.
+5. Keep the PostgreSQL and Tomcat versions in this document aligned with the deployment environment used for course acceptance.
 
 Person 1's schema, DAO, and UI are complete; Person 2's Service/Controller, Maven build, WAR, deployment, tests, and HTTP flows are also complete. This document consolidates the plan and now reflects the verified full-stack state.

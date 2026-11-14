@@ -5,7 +5,7 @@
 | Status | COMPLETE — Controller/Service implemented and verified with Maven, Tomcat, PostgreSQL, and HTTP smoke tests |
 | Owner | Person 2 (Controller, Service, transaction, build, HTTP integration) |
 | Created | 2026-11-01 |
-| Last updated | 2026-11-13 |
+| Last updated | 2026-11-14 |
 | Related | `docs/phase1-plan.md`, `docs/implementation-plan.md` |
 
 > This checklist is a condition for Person 2's Controller/Service work. The DAO layer is
@@ -26,12 +26,15 @@
 | CSRF, flash, encoding | Filters implemented; forms already contain `_csrf` |
 | Build | `mvn clean package` produces `target/library-management-system.war`; `mvn clean test` passes 89/89 |
 | Tests | 75 DAO tests, 1 criteria test, 1 entity-identity test, 4 `LoanPolicyTest` tests, and 8 `ServiceIntegrationTest` tests pass under Surefire |
+| Code style | Person 2 code reviewed on 2026-11-14 for course-level Java: explicit `Connection` transactions, no callback/functional interface, no `Objects.requireNonNull`/`orElseThrow`, no unused helpers or constructor overloads; production has only the 15 DAO `RowMapper` lambdas |
 | Deployment | WAR deployed and verified on Tomcat 10.1.61 against PostgreSQL 16.15 |
 | HTTP evidence | Dashboard, books, book detail authors, members, borrow, return, history, overdue, CSRF 403, and 400/404/409/500 verified on 2026-11-13 |
 | Open items | None for Person 2; both previously Person 1-owned preferences are now fixed and tested |
 
 
-## Current Person 1 baseline (2026-11-07)
+## Person 1 baseline at the time of the checklist (2026-11-07)
+
+> Historical snapshot retained for reference. The current full project is 76 main files, 18 test files, 89/89 Maven tests, and a working WAR.
 
 | Item | State |
 |---|---|
@@ -181,3 +184,4 @@
 | 2026-11-13 | Implemented the Service and Controller layer for all 12 functions, `LoanPolicy`, overdue enrichment, author loading on book detail, transaction boundaries, SQLState translation, CSRF/flash filters, `web.xml` mappings, and the Maven WAR build. `LoanPolicyTest` passes 4/4; full database and HTTP smoke verification remains open |
 | 2026-11-13 | Verification complete: added injectable `ConnectionFactory`, 8 `ServiceIntegrationTest` tests, and passed `mvn clean test` 86/86. Deployed the WAR on Tomcat 10.1.61 and verified all primary HTTP flows, CSRF 403, 400/404/409 handling, overdue badges, and book-detail authors |
 | 2026-11-13 | Fixed both remaining Person 1-owned preferences: null-id entities now use identity equality, and `LoanSearchCriteria.today` defaults to `null` with a hard DAO guard. Added `EntityIdentityTest`, `LoanSearchCriteriaTest`, and an overdue-guard DAO test; `mvn clean test` now passes 89/89 |
+| 2026-11-14 | Course-style review of Person 2 code: replaced the `TransactionManager.inTransaction` callback/functional interface with explicit `begin`/`commit`/`rollback`/`close` calls and `try/catch/finally`, removed `Objects.requireNonNull`, `orElseThrow`, unused constructors/helpers, and simplified the CSRF token to a UUID. `mvn clean package` passes 89/89 and builds the WAR; production retains only the 15 DAO `RowMapper` lambdas |

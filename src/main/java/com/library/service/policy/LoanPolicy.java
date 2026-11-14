@@ -43,8 +43,7 @@ public final class LoanPolicy {
     }
 
     /**
-     * Computes and stores the derived display fields on a loan. The returned value is the
-     * same loan instance for convenient stream-free loops.
+     * Sets the derived overdue flag and day count on a loan and returns the same object.
      */
     public static Loan applyOverdue(Loan loan, LocalDate today) {
         if (loan != null) {

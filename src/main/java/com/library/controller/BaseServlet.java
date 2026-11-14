@@ -11,17 +11,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
 /**
- * Shared controller mechanics: view forwarding, redirects, and the documented error
- * mapping.
- *
- * <p>Expected failures use these status codes:
- * <ul>
- *   <li>{@link ValidationException} - HTTP 400, with field and global errors exposed for
- *       the form view</li>
- *   <li>{@link NotFoundException} - HTTP 404</li>
- *   <li>{@link BusinessRuleException} - HTTP 409</li>
- *   <li>unexpected failure - HTTP 500, logged server-side, generic message to the user</li>
- * </ul>
+ * Shared servlet helpers for forwarding, redirects, and error responses.
  */
 public abstract class BaseServlet extends HttpServlet {
 

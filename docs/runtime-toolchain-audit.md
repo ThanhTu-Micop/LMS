@@ -3,23 +3,23 @@
 | Field | Value |
 |---|---|
 | Project | Library Management System |
-| Audit date | 2026-11-07 |
-| Report version | 3.5 |
-| Auditor scope | Person 1: database, SQL, JDBC/DAO, and UI/UX |
+| Audit date | 2026-11-14 |
+| Report version | 3.6 |
+| Auditor scope | Person 1 database/SQL/JDBC/UI audit, updated with Person 2 build and integration evidence |
 | Workspace | `<workspace>` |
-| Audit type | Environment inspection plus Person 1 implementation verification |
-| Changes made | Person 1 source, schema, seed, JSPs, CSS/JS, tests, and documentation were created; the runtime toolchain was previously installed. On 2026-10-30 duplicated JDBC/criteria/test-fixture/JSP-pagination code was refactored into shared helpers. On 2026-11-01 unused `LoanState` and `closeQuietly` were removed, SQLState/loan-period constants were centralized in `AppConfig`, a UTF-8 BOM and mojibake regression in 3 test files was fixed, and the suite was recombined from 124 to 74 tests by rule ownership. On 2026-11-07 the course-level review removed the `IntConsumer` generated-key callback and all method references, converted row mappers to 15 `RowMapper` lambdas, removed `@FunctionalInterface`, changed `List<?>` to `List<Object>`, replaced `java.nio.file` with `java.io.File`, and replaced `String.isBlank()` with `String.trim().isEmpty()`; compilation and all 74 tests were re-run |
-| Person 1 gate | **PASS** for the agreed standalone scope |
-| Full Phase 2 gate | **BLOCKED** — Maven build, WAR deployment, HTTP flows, and Surefire integration are not available |
+| Audit type | Environment inspection plus full-stack implementation verification |
+| Changes made | Person 1 source, schema, seed, JSPs, CSS/JS, tests, and documentation were created; the runtime toolchain was previously installed. On 2026-10-30 duplicated JDBC/criteria/test-fixture/JSP-pagination code was refactored into shared helpers. On 2026-11-01 unused `LoanState` and `closeQuietly` were removed, SQLState/loan-period constants were centralized in `AppConfig`, a UTF-8 BOM and mojibake regression in 3 test files was fixed, and the suite was recombined from 124 to 74 tests by rule ownership. On 2026-11-07 the course-level review removed the `IntConsumer` generated-key callback and all method references, converted row mappers to 15 `RowMapper` lambdas, removed `@FunctionalInterface`, changed `List<?>` to `List<Object>`, replaced `java.nio.file` with `java.io.File`, and replaced `String.isBlank()` with `String.trim().isEmpty()`. On 2026-11-13/14 Person 2 completed the Maven WAR, Controllers, Services, filters, deployment, HTTP verification, and a course-style review of the service/controller code |
+| Person 1 gate | **PASS** for the agreed scope |
+| Full Phase 2 gate | **PASS** — Maven build, 89/89 tests, WAR deployment, and HTTP flows are verified |
 
-> **Gate verdict (2026-11-07): Person 1 scope is implemented, cleaned up, course-level reviewed, and verified with standalone tools. Full Phase 2 remains BLOCKED.** The project still has no `pom.xml`, Maven Wrapper, `web.xml`, `context.xml`, Controllers, Services, filters, WAR, deployment, or HTTP evidence. Maven, WAR, and HTTP success must not be claimed until Person 2 supplies actual results.
+> **Current gate verdict (2026-11-14): full project complete for the agreed MVP.** `mvn clean package` compiles 76 main and 18 test files, runs **89/89 tests**, and builds `target/library-management-system.war`; the WAR was deployed on Tomcat 10.1.61 on 2026-11-13. The Person 1 sections below retain their original audit dates as historical evidence. Current full-stack status is recorded in `README.md`, `docs/implementation-plan.md`, and `docs/person2-controller-todo.md`.
 
 ## 1. Executive Summary
 
 ### Installed and verified
 
 - **Temurin JDK `17.0.20.1+1`** at `<toolchain-root>\jdk-17`; `java` and `javac` report `17.0.20.1`.
-- **Apache Maven `3.9.16`** at `<toolchain-root>\apache-maven-3.9.16`; `mvn -v` reports Java `17.0.20.1`. Maven was not used to build this project.
+- **Apache Maven `3.9.16`** at `<toolchain-root>\apache-maven-3.9.16`; `mvn -v` reports Java `17.0.20.1`. Maven was not used for the Person 1 standalone audit; Person 2 then added the Maven build and used it for the full project.
 - **Apache Tomcat `10.1.61`** at `<toolchain-root>\apache-tomcat-10.1.61`; the Jakarta namespace and stock JSP runtime were previously verified. Tomcat `JspC` was used to compile the project JSPs.
 - **PostgreSQL `16.15`** at `<toolchain-root>\pgsql-16.15`; the local cluster runs on `127.0.0.1:5432`.
 - **Databases `library_db` and `library_test`**, both owned by the least-privilege application role `library_app`.
@@ -37,7 +37,9 @@
 - `schema.sql`, `seed.sql`, CSS, and vanilla JavaScript.
 - Updated database, implementation, Java-concept, and audit documentation.
 
-### Still missing or blocked
+### Still missing at the 2026-11-07 Person 1 snapshot
+
+> These items were open when this audit was written. Person 2 closed the build/controller/service items on 2026-11-13/14; the list is retained as the historical Person 1 hand-off record.
 
 - No `pom.xml`, Maven Wrapper, `.mvn\`, or project dependency graph.
 - No `web.xml`, `context.xml`, Controllers, Services, filters, or `AppStartupListener`.
@@ -80,6 +82,8 @@ Person 1 verification used actual command execution:
 - Source and workspace scans for secrets and stale `javax`/legacy JSTL URIs.
 
 ### Limits
+
+> The limits below describe the 2026-11-07 Person 1 audit. Person 2 subsequently closed the Maven, Controller/Service, WAR, deployment, and HTTP items; see the current gate verdict above.
 
 - No Maven build exists, so imports, `pom.xml`, `web.xml`, WAR contents, and Surefire behavior could not be inspected.
 - No project WAR has been built or deployed.
@@ -339,6 +343,8 @@ m.status == 'INACTIVE'=false
 
 ## 5. Compatibility Matrix
 
+> Historical Person 1 matrix from 2026-11-07. Rows marked Missing/Partially verified for Maven, Servlet, WAR, deployment, Surefire, and UI rendering were completed by Person 2 on 2026-11-13/14; see the top gate verdict.
+
 Status values: **Verified**, **Partially verified**, **Missing**, **Unverified**, **Blocked**.
 
 | Component | Current state | Required state | Status | Evidence / action |
@@ -392,30 +398,30 @@ Status values: **Verified**, **Partially verified**, **Missing**, **Unverified**
 
 | Gate requirement | Status | Reason |
 |---|---|---|
-| 1. JDK 17 and Maven build configuration are consistent | **BLOCKED** | JDK and Maven are installed, but no `pom.xml`, wrapper, release 17 setting, or build exists |
+| 1. JDK 17 and Maven build configuration are consistent | **PASS** | `pom.xml`, Maven Wrapper, `maven.compiler.release=17`, UTF-8, and 76 main/18 test compilation verified |
 | 2. PostgreSQL version and JDBC driver compatibility are established | **PASS** | PostgreSQL 16.15, pgJDBC 42.7.14, schema/seed, and DAO tests verified locally |
 | 3. Target Tomcat version is confirmed or approved | **PASS (project owner)** | Tomcat 10.1.61 selected and installed; no university document confirms it |
-| 4. Servlet namespace and API version match the target runtime | **PARTIAL** | Tomcat runtime is Jakarta and JSPs compile; no Controller source or POM dependency exists |
-| 5. JSP, WAR packaging, and deployment configuration are compatible | **BLOCKED** | JSPs compile, but no `web.xml`, `context.xml`, WAR, or project deployment exists |
-| 6. Required development and test tools are identified | **PARTIAL** | JDK, Maven, PostgreSQL, Tomcat, pgJDBC, JUnit, JSTL, and Ant are available; Maven/Surefire integration is missing |
-| 7. All 12 functions work over HTTP | **BLOCKED** | No Controllers, Services, filters, or deployment |
+| 4. Servlet namespace and API version match the target runtime | **PASS** | Controllers/filters use Jakarta Servlet 6.0; WAR deployed on Tomcat 10.1.61 |
+| 5. JSP, WAR packaging, and deployment configuration are compatible | **PASS** | `web.xml`, `context.xml`, WAR packaging, and project deployment verified |
+| 6. Required development and test tools are identified | **PASS** | JDK, Maven, PostgreSQL, Tomcat, pgJDBC, JUnit, JSTL, and Surefire all used by the build |
+| 7. All 12 functions work over HTTP | **PASS** | Dashboard, books, members, borrow, return, history, overdue, CSRF, and error responses verified on 2026-11-13 |
 
 ### Verdict
 
 **Person 1 scope: PASS.** The database, DAO, UI source, DAO tests, JSP compilation, EL property check, and secret hygiene are verified with actual command output.
 
-**Full Phase 2: BLOCKED.** The project cannot be built, deployed, or exercised over HTTP yet. The remaining work is Person 2's Maven scaffold, Controller/Service/filter implementation, WAR deployment, and HTTP verification.
+**Full Phase 2: PASS (2026-11-14).** Maven compiles 76 main and 18 test files, runs 89/89 tests, and builds the WAR; the WAR was deployed on Tomcat 10.1.61 and the 12 business functions were exercised over HTTP.
 
 ## 7. Remaining Blockers and Ownership
 
-### Person 2 — Controller, Service, integration
+### Person 2 — Controller, Service, integration (completed 2026-11-13/14)
 
-- Create `pom.xml`, Maven Wrapper, `.mvn\`, and the Maven directory configuration around the existing source tree.
+- Created `pom.xml`, Maven Wrapper, `.mvn\`, and the Maven directory configuration around the existing source tree.
 - Set `maven.compiler.release=17`, UTF-8 encoding, WAR packaging, and compatible plugin versions.
-- Add Jakarta Servlet 6.0/JSP 3.1/JSTL 3.0.1 dependencies, pgJDBC `42.7.14`, JUnit `5.14.4`, and Surefire.
-- Create `web.xml`, `context.xml`, filters, startup listener, Controllers, Services, and transaction boundaries.
-- Run `mvn clean test` and `mvn clean package`; deploy the WAR to Tomcat 10.1.61.
-- Verify the 12 business functions over HTTP and record the results.
+- Added Jakarta Servlet 6.0/JSP 3.1/JSTL 3.0.1 dependencies, pgJDBC `42.7.14`, JUnit `5.14.4`, and Surefire.
+- Created `web.xml`, `context.xml`, filters, startup listener, Controllers, Services, and explicit transaction boundaries.
+- Ran `mvn clean test` and `mvn clean package`; deployed the WAR to Tomcat 10.1.61.
+- Verified the 12 business functions over HTTP and recorded the results.
 
 ### Person 1 — completed follow-up
 

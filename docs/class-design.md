@@ -2,7 +2,7 @@
 
 > **Report scope:** Sections III–VI of the project report (Class Design, 3-Tier Model, Package Design, Interface Design).
 >
-> **Source basis:** current `src/main/java` tree — 39 production Java files: 9 model classes, 4 criteria classes, 3 enums, 9 DAO interfaces, 9 JDBC DAOs, 2 shared JDBC support classes, 2 config classes, and 1 exception class. The class diagram and tables below describe implemented code only. Controller, Service, filter, and build classes are Person 2 scope and are marked as **not implemented** where relevant.
+> **Source basis:** current `src/main/java` tree — 76 production Java files. Person 1: 9 model classes, 4 criteria classes, 3 enums, 9 DAO interfaces, 9 JDBC DAOs, 2 shared JDBC support classes, and exception/config classes. Person 2: 4 service interfaces, 4 service implementations, 1 policy class, 15 controller classes, 3 filters, 3 utility classes, and the remaining config/exception classes. The class diagram below focuses on the domain and DAO layers; the service/controller classes are documented in the 3-tier section.
 >
 > **Related evidence:** `docs/java-concepts-mapping.md`, `docs/phase1-plan.md`, `docs/test-suite-report.md`.
 
@@ -450,7 +450,7 @@ The table covers the model, criteria, enum, configuration, exception, and JDBC i
 |---:|---|---|---|---|---|
 | 1 | `Book` | `public class`; all fields `private`; two constructors | `bookId`, `isbn`, `title`, `publisherId`, `categoryId`, `publicationYear`, `createdAt`; display projections `publisherName`, `categoryName`, `authors`, `availableCopies` | Public getters/setters; `equals`, `hashCode`, `toString` (`@Override`) | Catalog entity. `private` fields enforce encapsulation; write operations use only persisted columns. `publisherName`, `categoryName`, and `availableCopies` are populated by DAO joins; `authors` is loaded through `BookAuthorDAO`. |
 | 2 | `BookCopy` | `public class`; fields `private`; two constructors | `copyId`, `bookId`, `copyCode`, `CopyStatus status`, `createdAt`; display field `bookTitle` | Public getters/setters; `equals`, `hashCode`, `toString` | One physical copy of a book. `status` is type-safe through `CopyStatus`. `bookTitle` is a read-only display projection from a join. |
-| 3 | `Loan` | `public class`; fields `private`; two constructors | `loanId`, `copyId`, `memberId`, `loanDate`, `dueDate`, `returnDate`, `LoanStatus status`, `createdAt`; display fields `bookTitle`, `copyCode`, `memberName`; derived fields `overdue`, `daysOverdue` | Public getters/setters; `isOverdue()`, `getDaysOverdue()`; `equals`, `hashCode`, `toString` | Borrowing record. `overdue` and `daysOverdue` have no database column; the future Service layer must compute them. `bookTitle`, `copyCode`, and `memberName` come from joined reads. |
+| 3 | `Loan` | `public class`; fields `private`; two constructors | `loanId`, `copyId`, `memberId`, `loanDate`, `dueDate`, `returnDate`, `LoanStatus status`, `createdAt`; display fields `bookTitle`, `copyCode`, `memberName`; derived fields `overdue`, `daysOverdue` | Public getters/setters; `isOverdue()`, `getDaysOverdue()`; `equals`, `hashCode`, `toString` | Borrowing record. `overdue` and `daysOverdue` have no database column; `LoanService` computes them after DAO reads. `bookTitle`, `copyCode`, and `memberName` come from joined reads. |
 | 4 | `Member` | `public class`; fields `private`; two constructors | `memberId`, `memberCode`, `fullName`, `email`, `MemberStatus status`, `createdAt`; display field `activeLoanCount` | Public getters/setters; `equals`, `hashCode`, `toString` | Library member. `activeLoanCount` counts loans whose `return_date` is `null`; it is populated by member list queries. |
 | 5 | `Author` | `public class`; fields `private`; two constructors | `authorId`, `name`, `createdAt` | Public getters/setters; `equals`, `hashCode`, `toString` | Author reference entity. `equals`/`hashCode` compare `authorId`, which lets authors participate in sets and maps. |
 | 6 | `Category` | `public class`; fields `private`; two constructors | `categoryId`, `name`, `createdAt` | Public getters/setters; `equals`, `hashCode`, `toString` | Book category reference entity. Name uniqueness is case-insensitive at the database and DAO level. |
@@ -527,7 +527,7 @@ public class Book {
 }
 ```
 
-`Book()`, `Loan()`, `Member()`, `BookCopy()`, `Author()`, `Category()`, `Publisher()`, and `DashboardStats()` support JavaBean-style creation by JDBC mappers; the full constructor is convenient for tests and future service code.
+`Book()`, `Loan()`, `Member()`, `BookCopy()`, `Author()`, `Category()`, `Publisher()`, and `DashboardStats()` support JavaBean-style creation by JDBC mappers; the full constructor is convenient for tests and service code.
 
 **(b) `JdbcSupport.fillParams` — varargs overload and `List` overload**
 
@@ -660,7 +660,7 @@ The project uses inheritance sparingly: one abstract JDBC base class, one abstra
 |---|---|---|
 | Abstract class inheritance | `JdbcAuthorDAO`, `JdbcCategoryDAO`, `JdbcPublisherDAO` extend `AbstractNamedEntityDAO<T>` | Reuse CRUD, search, pagination, and duplicate-name SQL for the three `(id, name, created_at)` tables. Subclasses provide only `mapRow`, `setId`, `getId`, and `getName`. |
 | Abstract criteria inheritance | `BookSearchCriteria`, `MemberSearchCriteria`, `LoanSearchCriteria` extend `PageCriteria` | Share `page`/`size` state and clamping rules; subclasses add only their own filters. |
-| Interface realization | `JdbcBookDAO implements BookDAO`; the same pattern for 9 DAO pairs | Separate the contract in `com.library.dao` from the JDBC implementation in `com.library.dao.jdbc`, so the future service layer depends on interfaces. |
+| Interface realization | `JdbcBookDAO implements BookDAO`; the same pattern for 9 DAO pairs | Separate the contract in `com.library.dao` from the JDBC implementation in `com.library.dao.jdbc`, so the service layer depends on interfaces. |
 | Exception inheritance | `DataAccessException extends RuntimeException` | DAO interfaces do not declare checked `SQLException`; callers can handle or propagate one project exception. |
 | Implicit enum inheritance | `CopyStatus`, `LoanStatus`, `MemberStatus` extend `java.lang.Enum` | Type-safe constants with compiler-checked values; no custom subclassing. |
 | Composition (not inheritance) | `JdbcDashboardDAO` has a `LoanDAO`; `Book` has a `List<Author>`; `Page<T>` has a `List<T>` | Avoids fragile deep hierarchies and keeps responsibilities separate. |
@@ -723,15 +723,16 @@ public class JdbcCategoryDAO
 
 ## IV. 3-TIER MODEL
 
-The project follows a three-tier MVC design. Only the presentation and data-access tiers are implemented by Person 1; the Controller/Service tier is Person 2's remaining work.
+The project follows a three-tier MVC design. Both the Person 1 persistence/UI layers and the Person 2 Controller/Service layers are implemented and integrated.
 
 | Tier | Actual artifacts | Responsibility | Status |
 |---|---|---|---|
-| Presentation | `src/main/webapp/WEB-INF/views/**` — 15 JSPs (`books/*`, `members/*`, `loans/*`, `dashboard.jsp`, `errors/*`, `common/*`), `WEB-INF/tags/pagination.tag`, `assets/css/app.css`, `assets/js/app.js` | Server-rendered HTML, shared pagination tag, form layout, confirm dialogs, status styling. JSPs use JSTL/EL only; no Java scriptlets. | Implemented; no Servlet Controller yet, so the pages are not reachable over HTTP. |
-| Business / data access | `com.library.dao` (9 interfaces), `com.library.dao.jdbc` (9 JDBC DAOs + `JdbcSupport` + `AbstractNamedEntityDAO`), `com.library.model`, `com.library.model.criteria`, `com.library.exception` | DAO contracts, handwritten SQL, row mapping, pagination, search filters, generated keys, transaction-participating reads/writes. | Implemented and tested; Service layer and Controller are missing. |
+| Presentation | `src/main/webapp/WEB-INF/views/**` — 15 JSPs (`books/*`, `members/*`, `loans/*`, `dashboard.jsp`, `errors/*`, `common/*`), `WEB-INF/tags/pagination.tag`, `assets/css/app.css`, `assets/js/app.js` | Server-rendered HTML, shared pagination tag, form layout, confirm dialogs, status styling. JSPs use JSTL/EL only; no Java scriptlets. | Implemented; reachable through the Servlet controllers. |
+| Controller / service | `com.library.controller` (14 servlets plus `BaseServlet`/`RequestParams`), `com.library.service` (4 interfaces), `com.library.service.impl` (4 implementations), `com.library.service.policy` (`LoanPolicy`), `com.library.filter` (CSRF, flash, encoding), `com.library.util` (`Flash`, `SqlStateMapper`, `TransactionManager`) | Request parsing, validation, PRG redirects, error-status mapping, business rules, overdue calculation, explicit JDBC transactions, CSRF protection. | Implemented and verified over HTTP. |
+| Data access | `com.library.dao` (9 interfaces), `com.library.dao.jdbc` (9 JDBC DAOs + `JdbcSupport` + `AbstractNamedEntityDAO`), `com.library.model`, `com.library.model.criteria`, `com.library.exception` | DAO contracts, handwritten SQL, row mapping, pagination, search filters, generated keys, transaction-participating reads/writes. | Implemented and tested. |
 | Data | PostgreSQL 16.15; `src/main/resources/db/schema.sql`, `seed.sql`; 8 application tables, foreign keys, CHECK constraints, unique/partial indexes, `unaccent` extension | Persistent storage and database-enforced invariants (unique ISBN/copy code/member code, loan date rules, status values, delete restrictions). | Implemented and applied to `library_db` and `library_test`. |
 
-**Intended request flow**
+**Request flow**
 
 ```text
 Browser
@@ -740,11 +741,11 @@ Browser
 JSP view (presentation tier)
   │
   ▼
-Controller / Servlet          ← Person 2, not implemented
+Controller / Servlet (BaseServlet + concrete servlets)
   │
   ▼
-Service / business rules      ← Person 2, not implemented
-  │  owns Connection, setAutoCommit, commit, rollback
+Service / business rules (interfaces + implementations + LoanPolicy)
+  │  owns Connection, setAutoCommit, commit, rollback, close
   ▼
 DAO interface (com.library.dao)
   │
@@ -755,14 +756,14 @@ JDBC implementation (com.library.dao.jdbc)
 JdbcSupport → JDBC Driver → PostgreSQL (data tier)
 ```
 
-**Current executable flow**
+**Executable test flow**
 
 ```text
-JUnit DAO tests (psql for the manual SQL scripts)
-  │  tests create Connection via DatabaseConnection
+JUnit DAO/service tests (psql for the manual SQL scripts)
+  │  tests create Connection via DatabaseConnection or an injected ConnectionFactory
   ▼
 DAO interface → Jdbc*DAO → JdbcSupport → PostgreSQL
-  │  caller commits/rolls back; DAO never commits
+  │  the service/test caller commits or rolls back; DAO never commits
   ▼
 Assertions / result sets
 ```
@@ -770,8 +771,8 @@ Assertions / result sets
 Key boundary rules:
 
 - DAO methods receive the caller's `java.sql.Connection`; they never call `commit`, `rollback`, or `close`.
-- The future Service layer owns transaction boundaries; this is why `JdbcLoanDAO.findByIdForUpdate` and `JdbcBookCopyDAO.findByIdForUpdate` use `SELECT ... FOR UPDATE`.
-- The presentation tier never imports JDBC classes; it will receive models from the future Controller.
+- The service layer owns transaction boundaries; this is why `JdbcLoanDAO.findByIdForUpdate` and `JdbcBookCopyDAO.findByIdForUpdate` use `SELECT ... FOR UPDATE`.
+- The presentation tier never imports JDBC classes; it receives models from the controller.
 - The data tier enforces the same rules as the DAO where possible (unique constraints, CHECK constraints, foreign keys) so invalid states are rejected even if application code is bypassed.
 
 ---
@@ -782,7 +783,17 @@ Key boundary rules:
 com.library
 ├── config
 │   ├── AppConfig.java
-│   └── DatabaseConnection.java
+│   ├── AppStartupListener.java
+│   ├── ConnectionFactory.java
+│   ├── DatabaseConnection.java
+│   └── DatabaseConnectionFactory.java
+├── controller
+│   ├── BaseServlet.java
+│   ├── Book{List,View,Create,Edit,Delete}Servlet.java
+│   ├── DashboardServlet.java
+│   ├── Loan{Borrow,Return,History,Overdue}Servlet.java
+│   ├── Member{List,Create,Edit}Servlet.java
+│   └── RequestParams.java
 ├── dao
 │   ├── AuthorDAO.java
 │   ├── BookAuthorDAO.java
@@ -806,57 +817,91 @@ com.library
 │       ├── JdbcPublisherDAO.java
 │       └── JdbcSupport.java
 ├── exception
-│   └── DataAccessException.java
-└── model
-    ├── Author.java
-    ├── Book.java
-    ├── BookCopy.java
-    ├── Category.java
-    ├── DashboardStats.java
-    ├── Loan.java
-    ├── Member.java
-    ├── Page.java
-    ├── Publisher.java
-    ├── criteria
-    │   ├── BookSearchCriteria.java
-    │   ├── LoanSearchCriteria.java
-    │   ├── MemberSearchCriteria.java
-    │   └── PageCriteria.java
-    └── enums
-        ├── CopyStatus.java
-        ├── LoanStatus.java
-        └── MemberStatus.java
+│   ├── BusinessRuleException.java
+│   ├── DataAccessException.java
+│   ├── LibraryException.java
+│   ├── NotFoundException.java
+│   └── ValidationException.java
+├── filter
+│   ├── CsrfFilter.java
+│   ├── EncodingFilter.java
+│   └── FlashFilter.java
+├── model
+│   ├── Author.java
+│   ├── Book.java
+│   ├── BookCopy.java
+│   ├── Category.java
+│   ├── DashboardStats.java
+│   ├── Loan.java
+│   ├── Member.java
+│   ├── Page.java
+│   ├── Publisher.java
+│   ├── criteria
+│   │   ├── BookSearchCriteria.java
+│   │   ├── LoanSearchCriteria.java
+│   │   ├── MemberSearchCriteria.java
+│   │   └── PageCriteria.java
+│   └── enums
+│       ├── CopyStatus.java
+│       ├── LoanStatus.java
+│       └── MemberStatus.java
+├── service
+│   ├── BookService.java
+│   ├── DashboardService.java
+│   ├── LoanService.java
+│   ├── MemberService.java
+│   ├── impl
+│   │   ├── BookServiceImpl.java
+│   │   ├── DashboardServiceImpl.java
+│   │   ├── LoanServiceImpl.java
+│   │   └── MemberServiceImpl.java
+│   └── policy
+│       └── LoanPolicy.java
+└── util
+    ├── Flash.java
+    ├── SqlStateMapper.java
+    └── TransactionManager.java
 ```
 
 | Package | Classes | Responsibility | Allowed dependencies |
 |---|---|---|---|
-| `com.library.config` | `AppConfig`, `DatabaseConnection` | Shared constants and the PostgreSQL connection factory. | `java.sql`, `java.io`, `java.util`; no dependency on DAO or model classes. |
+| `com.library.config` | `AppConfig`, `AppStartupListener`, `ConnectionFactory`, `DatabaseConnection`, `DatabaseConnectionFactory` | Shared constants, startup check, and the PostgreSQL connection factory. | `java.sql`, `java.io`, `java.util`, Jakarta Servlet; no dependency on DAO or model classes. |
 | `com.library.model` | `Book`, `BookCopy`, `Loan`, `Member`, `Author`, `Category`, `Publisher`, `Page<T>`, `DashboardStats` | Domain entities and the generic pagination wrapper. | `com.library.model.enums`, `java.time`, `java.util`; **no dependency on DAO or JDBC**. |
 | `com.library.model.criteria` | `PageCriteria` (abstract), `BookSearchCriteria`, `MemberSearchCriteria`, `LoanSearchCriteria` | Search filter beans and shared pagination state. | `com.library.config.AppConfig`, `com.library.model.enums`, `java.time`. |
 | `com.library.model.enums` | `CopyStatus`, `LoanStatus`, `MemberStatus` | Type-safe status values that mirror database `CHECK` constraints. | No project-internal dependency. |
 | `com.library.dao` | 9 DAO interfaces | Contracts for persistence operations, expressed in model types. | `com.library.model`, `com.library.model.criteria`, `com.library.model.enums`, `java.sql`, `java.time`, `java.util`. |
 | `com.library.dao.jdbc` | 9 JDBC DAOs, `AbstractNamedEntityDAO<T>`, `JdbcSupport` | Handwritten SQL, JDBC mechanics, row mapping, pagination. | `com.library.dao`, `com.library.model`, `com.library.exception`, `java.sql`, `java.time`, `java.util`. |
-| `com.library.exception` | `DataAccessException` | One unchecked exception for data-access failures. | `java.sql`; no dependency on DAO or model classes. |
+| `com.library.exception` | `DataAccessException`, `LibraryException`, `ValidationException`, `BusinessRuleException`, `NotFoundException` | Database failures and user-safe business failures. | `java.sql`; no dependency on DAO or model classes. |
+| `com.library.service` | `BookService`, `MemberService`, `LoanService`, `DashboardService` | Business-operation contracts and transaction boundaries. | `com.library.model`, `java.time`, `java.util`. |
+| `com.library.service.impl` | `BookServiceImpl`, `MemberServiceImpl`, `LoanServiceImpl`, `DashboardServiceImpl` | Validation, SQLState translation, explicit JDBC transactions, overdue enrichment. | `com.library.service`, `com.library.dao`, `com.library.dao.jdbc`, `com.library.config`, `com.library.model`, `com.library.exception`, `com.library.util`, `java.sql`. |
+| `com.library.service.policy` | `LoanPolicy` | Due-date, overdue, and consistency rules shared by loan services. | `com.library.config`, `com.library.model`, `java.time`. |
+| `com.library.controller` | `BaseServlet`, 14 servlets, `RequestParams` | Request parsing, validation feedback, PRG redirects, and HTTP error mapping. | `com.library.service`, `com.library.model`, `com.library.exception`, `com.library.util`, Jakarta Servlet. |
+| `com.library.filter` | `CsrfFilter`, `FlashFilter`, `EncodingFilter` | Security token, flash messages, and UTF-8 encoding. | `com.library.util`, Jakarta Servlet. |
+| `com.library.util` | `Flash`, `SqlStateMapper`, `TransactionManager` | Session messages, SQLState predicates, and JDBC transaction helpers. | `com.library.config`, `com.library.exception`, Jakarta Servlet, `java.sql`. |
 
 **Dependency rules**
 
-1. `model` is the center of the package graph. It depends on enums and standard library only, so it can be reused by the future Service/Controller layers without dragging JDBC along.
+1. `model` is the center of the package graph. It depends on enums and standard library only, so it can be reused by the service/controller layers without dragging JDBC along.
 2. `dao` depends on `model` (method parameters and return types), never on `dao.jdbc`. Callers program to interfaces.
-3. `dao.jdbc` depends on `dao` (implements the contracts), `model` (mapping), and `exception` (wrapping SQL errors). It is the only package that imports `java.sql` besides `config`.
-4. `config` is deliberately small. `AppConfig` is used by criteria for pagination defaults; `DatabaseConnection` is used by callers/tests, not by DAOs (DAOs receive a `Connection`).
+3. `dao.jdbc` depends on `dao` (implements the contracts), `model` (mapping), and `exception` (wrapping SQL errors). It is the only package that imports `java.sql` besides `config`, `service.impl`, and `util`.
+4. `config` is deliberately small. `AppConfig` is used by criteria for pagination defaults; `DatabaseConnection` is used by the production connection factory; DAOs receive a `Connection`.
 5. `exception` has no project-internal dependency, so any layer can catch or translate `DataAccessException`.
+6. `service.impl` depends on DAO interfaces and JDBC implementations, owns transactions, and is the only place that maps SQLState to user-facing errors.
+7. `controller` depends on service interfaces and models, never on JDBC or DAOs.
+8. `filter` and `util` provide web/security/transaction helpers without owning business rules.
 
 **Encapsulation at package level**
 
 - `JdbcSupport` and `AbstractNamedEntityDAO` are **package-private**. Other packages cannot instantiate them; they are implementation details of `com.library.dao.jdbc`.
-- The public surface of the persistence layer is `com.library.dao.*` plus the model classes. This keeps the future Service layer free of JDBC types.
-- Missing packages for Person 2: `com.library.service`, `com.library.controller`, `com.library.filter`. They are intentionally not claimed here.
+- The public surface of the persistence layer is `com.library.dao.*` plus the model classes. This keeps the service layer free of JDBC mapping details.
+- `TransactionManager` exposes only static begin/commit/rollback/close methods; it does not expose a connection field or hide the service's transaction decisions.
+- The controller package exposes only servlet classes and package-private `RequestParams`; JSPs are isolated under `WEB-INF`.
 
 ---
 
 ## VI. INTERFACE DESIGN
 
-Java interfaces separate **what** a persistence operation does from **how** JDBC implements it. The project has 9 public DAO interfaces, 1 nested row-mapper interface, and no service/controller interfaces yet.
+Java interfaces separate **what** an operation does from **how** it is implemented. The project has 9 public DAO interfaces, 4 public service interfaces, 1 nested row-mapper interface, and a `ConnectionFactory` interface.
 
 ### 1. DAO interfaces
 
@@ -896,7 +941,7 @@ return JdbcSupport.queryOne(c, FIND_BY_ID,
 
 | Rule | Example | Reason |
 |---|---|---|
-| Put contracts in `com.library.dao`, implementations in `com.library.dao.jdbc` | `BookDAO` / `JdbcBookDAO` | The future Service layer depends on the interface; JDBC can be replaced without changing callers. |
+| Put contracts in `com.library.dao`, implementations in `com.library.dao.jdbc` | `BookDAO` / `JdbcBookDAO` | The service layer depends on the interface; JDBC can be replaced without changing callers. |
 | Pass `Connection` as the first parameter | `findById(Connection c, int bookId)` | The caller owns the transaction; a DAO must not hide connection creation or commit/rollback. |
 | Return `Optional<T>` for zero-or-one reads | `Optional<Book> findById(...)` | Makes "not found" explicit and avoids returning `null`. |
 | Return `Page<T>` for paginated searches | `Page<Book> search(...)` | Carries content, total elements, total pages, page index, and size in one object. |
@@ -906,15 +951,16 @@ return JdbcSupport.queryOne(c, FIND_BY_ID,
 | Return `boolean` for existence checks | `isbnExists`, `emailExists`, `existsByBookId` | Clear predicate semantics for service validation. |
 | Do not declare checked `SQLException` | All DAO methods | `DataAccessException` (unchecked) keeps the service layer free of JDBC exception handling. |
 
-### 4. Future interfaces (Person 2)
+### 4. Service, controller, and connection interfaces (Person 2)
 
-The following interfaces are **not implemented** and must not be claimed in the report until Person 2 adds them:
+The following interfaces/classes are implemented and integrated:
 
-- `com.library.service.BookService`, `MemberService`, `LoanService`, `DashboardService` — business rules, transaction boundaries, overdue computation, copy-status synchronization.
-- `com.library.controller.*` — Servlet classes that read request parameters, call services, set request attributes, and forward to JSPs.
-- `com.library.filter.*` — encoding and CSRF filters.
+- `com.library.service.BookService`, `MemberService`, `LoanService`, `DashboardService` — business rules, transaction boundaries, overdue computation, copy-status synchronization. Implemented by `service.impl.*`.
+- `com.library.controller.*` — 14 servlet classes extending `BaseServlet`, which extends `HttpServlet`; controllers read request parameters, call services, set request attributes, forward to JSPs, and redirect after POST.
+- `com.library.filter.*` — `EncodingFilter`, `FlashFilter`, and `CsrfFilter` implement the Jakarta `Filter` contract.
+- `com.library.config.ConnectionFactory` — small interface with `DatabaseConnectionFactory` as the production implementation; service tests inject a `library_test` factory.
 
-The current DAO contracts are stable enough for those interfaces to be added without changing the schema or the DAO method signatures.
+The DAO contracts remained stable throughout Person 2 integration; the service layer adapts validation and error handling without changing DAO signatures.
 
 ---
 
@@ -925,6 +971,10 @@ The current DAO contracts are stable enough for those interfaces to be added wit
 - Enums: `src/main/java/com/library/model/enums/{CopyStatus,LoanStatus,MemberStatus}.java`
 - DAO interfaces: `src/main/java/com/library/dao/*.java`
 - JDBC implementations: `src/main/java/com/library/dao/jdbc/*.java`
-- Exception/config: `src/main/java/com/library/exception/DataAccessException.java`, `src/main/java/com/library/config/{AppConfig,DatabaseConnection}.java`
+- Services: `src/main/java/com/library/service/{BookService,MemberService,LoanService,DashboardService}.java` and `service/impl/*.java`
+- Policy: `src/main/java/com/library/service/policy/LoanPolicy.java`
+- Controllers: `src/main/java/com/library/controller/*.java`
+- Filters/utilities: `src/main/java/com/library/filter/*.java`, `src/main/java/com/library/util/*.java`
+- Exception/config: `src/main/java/com/library/exception/*.java`, `src/main/java/com/library/config/*.java`
 - Presentation: `src/main/webapp/WEB-INF/views/**`, `src/main/webapp/WEB-INF/tags/pagination.tag`
 - Database: `src/main/resources/db/schema.sql`, `src/main/resources/db/seed.sql`
