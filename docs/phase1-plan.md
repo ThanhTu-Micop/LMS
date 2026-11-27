@@ -2,9 +2,9 @@
 
 | Field | Value |
 |---|---|
-| Version | 2.3 |
-| Date | 2026-11-07 |
-| Status | Phase 1 plan extended with a verified code-level mapping. Person 1 layers are implemented, dead code was removed, constants were centralized, the suite was recombined, and the 2026-11-07 course-level review was applied and re-verified (39/39 main, 14/14 test, 74/74 tests pass). Person 2 controller, service, build, and HTTP layers are still missing. 0 of 12 functions are complete end to end. |
+| Version | 2.4 |
+| Date | 2026-11-14 |
+| Status | **Historical Phase 1 snapshot, superseded by the completed implementation.** Person 1 layers are implemented and reviewed (39/39 main, 14/14 test, 74/74 standalone tests at the time). Person 2 subsequently implemented the controller, service, Maven build, WAR, deployment, and HTTP integration; the current project has 76 main files, 18 test files, and 89/89 Maven tests. The per-function "MISSING" tables below preserve the Phase 1 state and are not current status. |
 | Person 1 owner | PostgreSQL design, SQL/constraints, DAO/JDBC, models used by those layers, UI/UX |
 | Person 2 owner | Controller/Servlet, Service/business logic, application integration, Maven/WAR/deployment |
 | Technical baseline | Java 17, PostgreSQL 16.15, JDBC with handwritten SQL, MVC/3-tier, no ORM, no Spring Boot in controller/database layers |
@@ -12,6 +12,8 @@
 | Documentation scope | Documentation, test-source, and 2026-11-07 production-code review update. |
 
 > **Document evolution note.** The original Phase 1 plan was written before implementation and described a Linux sandbox, JDK 21, PostgreSQL 17, and an unresolved Tomcat blocker. Those environment findings have been reconciled with the current Windows workspace. The architectural decisions, ERD shape, transaction rules, and the names/order of all 12 functions are preserved. Where the implemented schema uses a different label or stronger constraint than the original draft, the implemented source is recorded and the change is called out.
+>
+> **Completion note (2026-11-14).** This document is kept as the Phase 1 planning record. Person 2 completed the missing Controller/Service/Maven/HTTP work; `mvn clean package` now passes 89/89 tests and produces the WAR. Use `README.md`, `docs/implementation-plan.md`, and `docs/java-concepts-mapping.md` for current status.
 
 ## 1. Workspace and Toolchain Findings
 

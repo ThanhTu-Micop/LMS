@@ -37,13 +37,15 @@
 
         <div class="form-group">
             <label class="form-label" for="loanDate">Loan date</label>
-            <input type="date" id="loanDate" name="loanDate" class="form-control" value="<c:out value='${loanDate}' default='' />">
+            <input type="date" id="loanDate" name="loanDate" class="form-control"
+                   value="<c:out value='${loanDate}' default='' />"
+                   max="<c:out value='${today}' default='' />" data-max-today>
             <p class="text-muted">The due date is computed automatically as the loan date plus 14 calendar days.</p>
         </div>
 
         <div class="form-group">
             <label class="form-label">Due date (computed)</label>
-            <p class="form-control"><c:out value="${dueDate}" default="—" /></p>
+            <p class="form-control" id="dueDateDisplay" data-loan-days="14"><c:out value="${dueDate}" default="—" /></p>
         </div>
 
         <div class="form-actions">

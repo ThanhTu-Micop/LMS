@@ -17,7 +17,7 @@
 
 <div class="table-wrap">
     <form accept-charset="UTF-8" method="get" action="<c:url value='/members' />" style="margin:0;">
-        <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.75rem;">
+        <div class="filter-bar">
             <input type="text" name="keyword" class="form-control" placeholder="Search by code or full name"
                    value="<c:out value='${criteria.keyword}' default='' />" style="min-width:260px;">
             <select name="status" class="form-select" style="min-width:160px;">

@@ -122,7 +122,7 @@ The seed includes:
 ## 7. Date handling
 
 - DAO date-sensitive methods accept a caller-supplied `LocalDate today`.
-- `LoanSearchCriteria.today` defaults to `LocalDate.now()` but tests set a fixed value.
+- `LoanSearchCriteria.today` defaults to `null`; overdue-only searches must set it explicitly, and `JdbcLoanDAO` rejects a missing value.
 - DAO SQL does not use `CURRENT_DATE`; only `seed.sql` uses it to build a stable demo.
 - `DashboardDAO.getStats(Connection, LocalDate today)` binds `today` to the overdue predicate.
 - `LoanDAO.countOverdue(Connection, LocalDate today)` also uses the supplied date.

@@ -49,12 +49,13 @@ public class Author {
         if (this == o) return true;
         if (!(o instanceof Author)) return false;
         Author author = (Author) o;
-        return Objects.equals(authorId, author.authorId);
+        if (authorId == null || author.authorId == null) return false;
+        return authorId.equals(author.authorId);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(authorId);
+        return authorId != null ? Objects.hash(authorId) : System.identityHashCode(this);
     }
 
     @Override

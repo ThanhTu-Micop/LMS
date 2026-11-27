@@ -82,12 +82,13 @@ public class BookCopy {
         if (this == o) return true;
         if (!(o instanceof BookCopy)) return false;
         BookCopy bookCopy = (BookCopy) o;
-        return Objects.equals(copyId, bookCopy.copyId);
+        if (copyId == null || bookCopy.copyId == null) return false;
+        return copyId.equals(bookCopy.copyId);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(copyId);
+        return copyId != null ? Objects.hash(copyId) : System.identityHashCode(this);
     }
 
     @Override

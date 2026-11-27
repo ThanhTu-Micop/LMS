@@ -384,6 +384,20 @@ class LoanBusinessLogicTest {
     }
 
     @Test
+    void overdueSearchRejectsMissingToday() throws Exception {
+        try (Connection c = TestDatabase.getConnection()) {
+            TestFixtures.prepare(c);
+            LoanSearchCriteria criteria = new LoanSearchCriteria();
+            criteria.setOverdueOnly(true);
+
+            assertNull(criteria.getToday());
+            IllegalStateException error = assertThrows(IllegalStateException.class,
+                    () -> loanDao.search(c, criteria));
+            assertTrue(error.getMessage().contains("today"));
+        }
+    }
+
+    @Test
     void searchWithDateRangeFilterIsInclusive() throws Exception {
         try (Connection c = TestDatabase.getConnection()) {
             TestFixtures.prepare(c);
