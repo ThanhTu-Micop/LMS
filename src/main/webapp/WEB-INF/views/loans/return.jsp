@@ -34,7 +34,8 @@
                 <label class="form-label" for="returnDate">Return date</label>
                 <input type="date" id="returnDate" name="returnDate"
                        class="form-control <c:if test='${not empty fieldErrors.returnDate}'>error</c:if>"
-                       value="<c:out value='${returnDate}' default='' />" required>
+                       value="<c:out value='${returnDate}' default='' />"
+                       max="<c:out value='${today}' default='' />" data-max-today required>
                 <c:if test="${not empty fieldErrors.returnDate}"><p class="field-error" role="alert"><c:out value="${fieldErrors.returnDate}" /></p></c:if>
             </div>
 

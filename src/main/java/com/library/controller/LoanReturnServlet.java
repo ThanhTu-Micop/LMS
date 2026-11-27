@@ -83,5 +83,6 @@ public class LoanReturnServlet extends BaseServlet {
     private void prepareForm(HttpServletRequest request, LocalDate returnDate) {
         request.setAttribute("activeLoans", loanService.getActiveLoans());
         request.setAttribute("returnDate", returnDate);
+        request.setAttribute("today", LocalDate.now());
     }
 }

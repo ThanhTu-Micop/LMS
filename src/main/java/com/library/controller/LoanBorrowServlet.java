@@ -99,6 +99,7 @@ public class LoanBorrowServlet extends BaseServlet {
         request.setAttribute("activeMembers", loanService.getActiveMembers());
         request.setAttribute("availableCopies", loanService.getAvailableCopies());
         request.setAttribute("loanDate", loanDate);
+        request.setAttribute("today", LocalDate.now());
         request.setAttribute("dueDate", LoanPolicy.dueDate(loanDate));
     }
 }

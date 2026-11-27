@@ -16,6 +16,50 @@
         });
     }
 
+    // Keep the computed due date in sync while the user edits the loan date.
+    function initBorrowDueDate() {
+        var loanDate = document.getElementById('loanDate');
+        var dueDate = document.getElementById('dueDateDisplay');
+        if (!loanDate || !dueDate) {
+            return;
+        }
+
+        var loanDays = parseInt(dueDate.getAttribute('data-loan-days'), 10);
+        if (isNaN(loanDays)) {
+            loanDays = 14;
+        }
+
+        function update() {
+            if (!loanDate.value) {
+                dueDate.textContent = '—';
+                return;
+            }
+            var parts = loanDate.value.split('-');
+            var date = new Date(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])));
+            if (isNaN(date.getTime())) {
+                dueDate.textContent = '—';
+                return;
+            }
+            date.setUTCDate(date.getUTCDate() + loanDays);
+            dueDate.textContent = date.toISOString().slice(0, 10);
+        }
+
+        loanDate.addEventListener('change', update);
+        loanDate.addEventListener('input', update);
+        update();
+    }
+
+    // Limit date pickers marked with data-max-today to the current local date.
+    function initDateLimits() {
+        var today = new Date();
+        var month = String(today.getMonth() + 1).padStart(2, '0');
+        var day = String(today.getDate()).padStart(2, '0');
+        var isoToday = today.getFullYear() + '-' + month + '-' + day;
+        document.querySelectorAll('input[type="date"][data-max-today]').forEach(function (input) {
+            input.max = isoToday;
+        });
+    }
+
     // Confirm before destructive action.
     function initConfirmLinks() {
         document.querySelectorAll('[data-confirm]').forEach(function (el) {
@@ -56,6 +100,8 @@
 
     document.addEventListener('DOMContentLoaded', function () {
         initFormGuard();
+        initBorrowDueDate();
+        initDateLimits();
         initConfirmLinks();
         initAutoDismiss();
         initTableRows();
