@@ -411,4 +411,8 @@ Kết quả: `target/library-management-system.war`.
 - [`docs/diagrams/figure-2a-domain-model.svg`](docs/diagrams/figure-2a-domain-model.svg) — Mô hình miền, entity, criteria, enum (Mermaid source: `.mmd`).
 - [`docs/diagrams/figure-2b-dao-layer.svg`](docs/diagrams/figure-2b-dao-layer.svg) — Tầng DAO, interface & implementation (Mermaid source: `.mmd`).
 
+### Java Project Defense Reference
+
+- [`docs/defense-code-reference.md`](docs/defense-code-reference.md) — Tài liệu tham chiếu bảo vệ đồ án Java tiếng Việt. Bao gồm: kiến trúc dự án, bốn trụ cột OOP, khái niệm Java cốt lõi, JDBC & database, design pattern, business logic, bảo mật, kiểm thử, Maven, ngân hàng 62 câu hỏi bảo vệ và bảng tra mã nguồn nhanh. Mỗi khái niệm có đường dẫn `file:line` xác minh trực tiếp trong mã nguồn.
+
 *Lưu ý: Các tài liệu phân tích, kế hoạch, báo cáo test (`class-design.md`, `database-design.md`, `implementation-plan.md`, `java-concepts-mapping.md`, `test-suite-report.md`, v.v.) đã được di chuyển ra khỏi repository để giữ source sạch. Nếu cần tham khảo, xin liên hệ nhóm tác giả.*
