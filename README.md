@@ -35,7 +35,7 @@ Phiên bản hiện tại tập trung vào nghiệp vụ thư viện cho thủ t
 
 | Thành phần | Công nghệ / phiên bản | Vai trò |
 |---|---|---|
-| Ngôn ngữ | Java 17 | Toàn bộ mã nguồn production và test |
+| Ngôn ngữ | Java 17 | Toàn bộ mã nguồn production |
 | Web API | Jakarta Servlet 6.0 | Controller, filter, session |
 | View | JSP 3.1, JSTL 3.0.1, EL | Render giao diện phía server |
 | Database | PostgreSQL 16 | Lưu trữ, ràng buộc, index, transaction |
@@ -327,7 +327,7 @@ library-management-system/
 │   ├── WEB-INF/tags/    # pagination.tag
 │   ├── WEB-INF/web.xml
 │   └── assets/          # css, js
-├── scripts/             # with-postgres, run-tests
+├── scripts/             # with-postgres
 └── docs/                # diagrams
     └── diagrams/
         ├── figure-2a-domain-model.mmd
