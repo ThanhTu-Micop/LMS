@@ -1,0 +1,47 @@
+# Build output
+target/
+build/
+out/
+*.class
+lib/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+.factorypath
+.apt_generated/
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Logs and local data
+*.log
+logs/
+*.tmp
+
+# Local reference material (not part of the deliverable)
+docs/reference/
+
+# Environment and secrets
+.env
+.env.*
+*.local
+secrets/
+*.pem
+*.key
+*.p12
+*.jks
+
+# Local caches
+.cache/
+
+# Local diagram rendering config (machine-specific Chrome path)
+docs/diagrams/puppeteer-config.json

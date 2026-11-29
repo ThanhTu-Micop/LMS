@@ -1,0 +1,140 @@
+classDiagram
+    direction LR
+
+    class BookDAO {
+        <<interface>>
+        +findById(Connection, int) Optional~Book~
+        +search(Connection, BookSearchCriteria) Page~Book~
+        +insert(Connection, Book) int
+        +update(Connection, Book) void
+        +delete(Connection, int) void
+        +isbnExists(Connection, String, Integer) boolean
+    }
+
+    class MemberDAO {
+        <<interface>>
+        +findById(Connection, int) Optional~Member~
+        +search(Connection, MemberSearchCriteria) Page~Member~
+        +findAllActive(Connection) List~Member~
+        +insert(Connection, Member) int
+        +update(Connection, Member) void
+        +memberCodeExists(Connection, String, Integer) boolean
+        +emailExists(Connection, String, Integer) boolean
+    }
+
+    class LoanDAO {
+        <<interface>>
+        +insert(Connection, Loan) int
+        +findByIdForUpdate(Connection, int) Optional~Loan~
+        +findActiveByCopyId(Connection, int) Optional~Loan~
+        +markReturned(Connection, int, LocalDate) int
+        +search(Connection, LoanSearchCriteria) Page~Loan~
+        +findActive(Connection) List~Loan~
+        +existsByBookId(Connection, int) boolean
+        +countActive(Connection) long
+        +countOverdue(Connection, LocalDate) long
+    }
+
+    class BookCopyDAO {
+        <<interface>>
+        +findByBookId(Connection, int) List~BookCopy~
+        +findByIdForUpdate(Connection, int) Optional~BookCopy~
+        +insert(Connection, BookCopy) int
+        +updateStatus(Connection, int, CopyStatus) int
+        +deleteByBookId(Connection, int) void
+        +findAvailableWithBook(Connection) List~BookCopy~
+    }
+
+    class BookAuthorDAO {
+        <<interface>>
+        +findByBookId(Connection, int) List~Author~
+        +replaceForBook(Connection, int, List~Integer~) void
+        +deleteByBookId(Connection, int) void
+    }
+
+    class AuthorDAO {
+        <<interface>>
+        +findById(Connection, int) Optional~Author~
+        +search(Connection, BookSearchCriteria) Page~Author~
+        +insert(Connection, Author) int
+        +update(Connection, Author) void
+        +delete(Connection, int) void
+        +nameExists(Connection, String, Integer) boolean
+    }
+
+    class CategoryDAO {
+        <<interface>>
+        +findById(Connection, int) Optional~Category~
+        +search(Connection, BookSearchCriteria) Page~Category~
+        +insert(Connection, Category) int
+        +update(Connection, Category) void
+        +delete(Connection, int) void
+        +nameExists(Connection, String, Integer) boolean
+    }
+
+    class PublisherDAO {
+        <<interface>>
+        +findById(Connection, int) Optional~Publisher~
+        +search(Connection, BookSearchCriteria) Page~Publisher~
+        +insert(Connection, Publisher) int
+        +update(Connection, Publisher) void
+        +delete(Connection, int) void
+        +nameExists(Connection, String, Integer) boolean
+    }
+
+    class DashboardDAO {
+        <<interface>>
+        +getStats(Connection, LocalDate) DashboardStats
+    }
+
+    class JdbcBookDAO
+    class JdbcMemberDAO
+    class JdbcLoanDAO
+    class JdbcBookCopyDAO
+    class JdbcBookAuthorDAO
+    class JdbcDashboardDAO
+    class JdbcAuthorDAO
+    class JdbcCategoryDAO
+    class JdbcPublisherDAO
+
+    class DataAccessException {
+        -String sqlState
+        +getSqlState() String
+        +getMessage() String
+    }
+
+    BookDAO <|.. JdbcBookDAO
+    MemberDAO <|.. JdbcMemberDAO
+    LoanDAO <|.. JdbcLoanDAO
+    BookCopyDAO <|.. JdbcBookCopyDAO
+    BookAuthorDAO <|.. JdbcBookAuthorDAO
+    DashboardDAO <|.. JdbcDashboardDAO
+    AuthorDAO <|.. JdbcAuthorDAO
+    CategoryDAO <|.. JdbcCategoryDAO
+    PublisherDAO <|.. JdbcPublisherDAO
+
+    DataAccessException --|> RuntimeException
+
+    note for JdbcDashboardDAO "Composes LoanDAO for active/overdue counts."
+    note for DataAccessException "Each Jdbc*DAO owns its SQL, PreparedStatement binding, ResultSet mapping, generated keys, and pagination. No shared JDBC helper."
+
+    click BookDAO href "https://github.com/ThanhTu-Micop/Library-Management-System/blob/main/src/main/java/com/library/dao/BookDAO.java" "Open BookDAO.java"
+    click MemberDAO href "https://github.com/ThanhTu-Micop/Library-Management-System/blob/main/src/main/java/com/library/dao/MemberDAO.java" "Open MemberDAO.java"
+    click LoanDAO href "https://github.com/ThanhTu-Micop/Library-Management-System/blob/main/src/main/java/com/library/dao/LoanDAO.java" "Open LoanDAO.java"
+    click BookCopyDAO href "https://github.com/ThanhTu-Micop/Library-Management-System/blob/main/src/main/java/com/library/dao/BookCopyDAO.java" "Open BookCopyDAO.java"
+    click BookAuthorDAO href "https://github.com/ThanhTu-Micop/Library-Management-System/blob/main/src/main/java/com/library/dao/BookAuthorDAO.java" "Open BookAuthorDAO.java"
+    click AuthorDAO href "https://github.com/ThanhTu-Micop/Library-Management-System/blob/main/src/main/java/com/library/dao/AuthorDAO.java" "Open AuthorDAO.java"
+    click CategoryDAO href "https://github.com/ThanhTu-Micop/Library-Management-System/blob/main/src/main/java/com/library/dao/CategoryDAO.java" "Open CategoryDAO.java"
+    click PublisherDAO href "https://github.com/ThanhTu-Micop/Library-Management-System/blob/main/src/main/java/com/library/dao/PublisherDAO.java" "Open PublisherDAO.java"
+    click DashboardDAO href "https://github.com/ThanhTu-Micop/Library-Management-System/blob/main/src/main/java/com/library/dao/DashboardDAO.java" "Open DashboardDAO.java"
+    click JdbcBookDAO href "https://github.com/ThanhTu-Micop/Library-Management-System/blob/main/src/main/java/com/library/dao/jdbc/JdbcBookDAO.java" "Open JdbcBookDAO.java"
+    click JdbcMemberDAO href "https://github.com/ThanhTu-Micop/Library-Management-System/blob/main/src/main/java/com/library/dao/jdbc/JdbcMemberDAO.java" "Open JdbcMemberDAO.java"
+    click JdbcLoanDAO href "https://github.com/ThanhTu-Micop/Library-Management-System/blob/main/src/main/java/com/library/dao/jdbc/JdbcLoanDAO.java" "Open JdbcLoanDAO.java"
+    click JdbcBookCopyDAO href "https://github.com/ThanhTu-Micop/Library-Management-System/blob/main/src/main/java/com/library/dao/jdbc/JdbcBookCopyDAO.java" "Open JdbcBookCopyDAO.java"
+    click JdbcBookAuthorDAO href "https://github.com/ThanhTu-Micop/Library-Management-System/blob/main/src/main/java/com/library/dao/jdbc/JdbcBookAuthorDAO.java" "Open JdbcBookAuthorDAO.java"
+    click JdbcDashboardDAO href "https://github.com/ThanhTu-Micop/Library-Management-System/blob/main/src/main/java/com/library/dao/jdbc/JdbcDashboardDAO.java" "Open JdbcDashboardDAO.java"
+    click JdbcAuthorDAO href "https://github.com/ThanhTu-Micop/Library-Management-System/blob/main/src/main/java/com/library/dao/jdbc/JdbcAuthorDAO.java" "Open JdbcAuthorDAO.java"
+    click JdbcCategoryDAO href "https://github.com/ThanhTu-Micop/Library-Management-System/blob/main/src/main/java/com/library/dao/jdbc/JdbcCategoryDAO.java" "Open JdbcCategoryDAO.java"
+    click JdbcPublisherDAO href "https://github.com/ThanhTu-Micop/Library-Management-System/blob/main/src/main/java/com/library/dao/jdbc/JdbcPublisherDAO.java" "Open JdbcPublisherDAO.java"
+    click DataAccessException href "https://github.com/ThanhTu-Micop/Library-Management-System/blob/main/src/main/java/com/library/exception/DataAccessException.java" "Open DataAccessException.java"
+    click RuntimeException href "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/RuntimeException.html" "Open Java 17 API"
