@@ -1,5 +1,6 @@
 package com.library.service.impl;
 
+import com.library.config.ConnectionFactory;
 import com.library.config.DatabaseConnectionFactory;
 import com.library.dao.DashboardDAO;
 import com.library.dao.jdbc.JdbcDashboardDAO;
@@ -17,7 +18,15 @@ import java.time.LocalDate;
 public class DashboardServiceImpl implements DashboardService {
 
     private final DashboardDAO dashboardDAO = new JdbcDashboardDAO();
-    private final DatabaseConnectionFactory connectionFactory = new DatabaseConnectionFactory();
+    private final ConnectionFactory connectionFactory;
+
+    public DashboardServiceImpl() {
+        this(new DatabaseConnectionFactory());
+    }
+
+    public DashboardServiceImpl(ConnectionFactory connectionFactory) {
+        this.connectionFactory = connectionFactory;
+    }
 
     @Override
     public DashboardStats getStats(LocalDate today) {

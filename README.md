@@ -235,7 +235,7 @@ Ngày mượn trong seed được tính tương đối theo `CURRENT_DATE`, nên
 ### 7.2 Tầng DAO
 
 - **9 interface**: `BookDAO`, `MemberDAO`, `LoanDAO`, `BookCopyDAO`, `BookAuthorDAO`, `DashboardDAO`, `AuthorDAO`, `CategoryDAO`, `PublisherDAO`.
-- **50 method** contract, được implement đầy đủ bởi 9 JDBC DAO.
+- **51 method** contract, được implement đầy đủ bởi 9 JDBC DAO.
 - Mỗi JDBC DAO tự chứa SQL, `PreparedStatement`, `ResultSet`, xử lý generated key và phân trang; không có lớp helper JDBC dùng chung.
 - DAO không commit, rollback hoặc đóng connection của caller; transaction thuộc về Service.
 - Các thao tác khóa dùng `SELECT ... FOR UPDATE` cho mượn/trả.
