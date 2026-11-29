@@ -25,7 +25,7 @@ Một thư viện cần quản lý tập trung:
 - **Ràng buộc ở cả database và service**: ISBN, mã bản sao, mã thành viên, email, trạng thái, hạn trả 14 ngày.
 - **Bảo mật cơ bản**: CSRF token, `PreparedStatement` cho truy vấn, UTF-8, session `HttpOnly`.
 - **Giao diện responsive** bằng JSP/JSTL, CSS thuần và JavaScript thuần.
-- **Test coverage** bao gồm DAO/DB integration, model, business policy và service integration.
+
 
 ### 1.3 Phạm vi
 
@@ -40,9 +40,8 @@ Phiên bản hiện tại tập trung vào nghiệp vụ thư viện cho thủ t
 | View | JSP 3.1, JSTL 3.0.1, EL | Render giao diện phía server |
 | Database | PostgreSQL 16 | Lưu trữ, ràng buộc, index, transaction |
 | Truy cập dữ liệu | JDBC, PostgreSQL JDBC Driver 42.7.14 | SQL thuần, `PreparedStatement`, `ResultSet` |
-| Build | Maven 3.9+, Maven Wrapper | Biên dịch, test, đóng gói WAR |
+| Build | Maven 3.9+, Maven Wrapper | Biên dịch, đóng gói WAR |
 | Runtime | Tomcat 10.1 | Servlet container |
-| Test | JUnit 5, Surefire | Unit test và integration test |
 | Giao diện | HTML5, CSS3, JavaScript thuần | Layout, responsive, tương tác form |
 
 ## 3. Kiến trúc hệ thống
@@ -328,11 +327,6 @@ library-management-system/
 │   ├── WEB-INF/tags/    # pagination.tag
 │   ├── WEB-INF/web.xml
 │   └── assets/          # css, js
-├── src/test/java/com/library/
-│   ├── dao/             # DAO/DB integration tests
-│   ├── dao/support/     # TestDatabase, TestFixtures
-│   ├── model/           # model/criteria tests
-│   └── service/         # service integration tests
 ├── scripts/             # with-postgres, run-tests
 └── docs/                # diagrams
     └── diagrams/
@@ -358,7 +352,6 @@ library-management-system/
 ```sql
 CREATE ROLE library_app LOGIN PASSWORD '<password>';
 CREATE DATABASE library_db OWNER library_app;
-CREATE DATABASE library_test OWNER library_app;
 ```
 
 Áp dụng schema và seed:
@@ -371,7 +364,7 @@ psql -h 127.0.0.1 -p 5432 -U library_app -d library_db -v ON_ERROR_STOP=1 -f src
 psql -h 127.0.0.1 -p 5432 -U library_app -d library_db -v ON_ERROR_STOP=1 -f src/main/resources/db/seed.sql
 ```
 
-Làm tương tự với `library_test` nếu chạy test. `schema.sql` tạo lại toàn bộ bảng; `seed.sql` xóa và nạp lại dữ liệu mẫu, chỉ dùng cho database demo/test.
+`schema.sql` tạo lại toàn bộ bảng; `seed.sql` xóa và nạp lại dữ liệu mẫu, chỉ dùng cho database demo/test.
 
 ### 11.3 Biến môi trường
 
@@ -381,7 +374,6 @@ Làm tương tự với `library_test` nếu chạy test. `schema.sql` tạo l�
 | `DB_USER` | Tài khoản database | `library_app` |
 | `DB_PASSWORD` | Mật khẩu database | — |
 | `DB_CONFIG` | File chứa mật khẩu (dòng đầu tiên) | Tùy chọn |
-| `TEST_DB_URL` | JDBC URL cho test; phải chứa `_test` | `jdbc:postgresql://127.0.0.1:5432/library_test` |
 
 ### 11.4 Build
 
@@ -400,63 +392,13 @@ Kết quả: `target/library-management-system.war`.
 
 `web.xml` đặt `dashboard` làm welcome file và ánh xạ các trang lỗi 403/404/409/500.
 
-### 11.6 Chạy test
-
-Cách thuận tiện trên Windows:
-
-```powershell
-.\scripts\with-postgres.ps1 { .\mvnw.cmd clean test }
-```
-
-Hoặc nếu PostgreSQL đang chạy sẵn:
-
-```powershell
-.\mvnw.cmd clean test
-```
-
-Yêu cầu:
-
-- Database `library_test` đã được áp dụng `schema.sql`.
-- `DB_USER`, `DB_PASSWORD` được set.
-- `TEST_DB_URL` (hoặc `DB_URL`) trỏ đến database có tên chứa `_test`; `TestDatabase` từ chối chạy nếu URL không chứa `_test`.
-
-## 12. Kiểm thử
-
-### 12.1 Phân bố test
-
-| Nhóm | Nội dung |
-|---|---|
-| DAO/DB integration | CRUD, tìm kiếm, phân trang, khóa, ràng buộc, transaction |
-| Model/criteria | `EntityIdentityTest`, `LoanSearchCriteriaTest` |
-| Business policy | `LoanPolicy` |
-| Service integration | Luồng service end-to-end trên `library_test` |
-
-Các test DAO/DB tiêu biểu:
-
-- `JdbcBookDAOTest`: CRUD, tìm kiếm, phân trang, ISBN, bản sao.
-- `JdbcMemberDAOTest`: mã, email, trạng thái, tìm kiếm.
-- `JdbcLoanDAOTest`: mượn/trả, khóa, tìm kiếm.
-- `LoanBusinessLogicTest`: quy tắc 14 ngày, quá hạn, trạng thái.
-- `CrossTableSynchronizationTest`: đồng bộ bảng.
-- `DataConsistencyTest`: ràng buộc schema.
-- `TransactionIsolationTest`: cô lập transaction.
-
-### 12.2 Chạy test
-
-```powershell
-.\mvnw.cmd clean test
-```
-
-Test tích hợp dùng `library_test`, không chạm `library_db`.
-
-## 13. Phân công
+## 12. Phân công
 
 | Thành phần | Person 1 | Person 2 |
 |---|---|---|
 | PostgreSQL schema, constraints, indexes, seed | ✅ | — |
 | Model, criteria, enum | ✅ | — |
 | DAO interface + JDBC DAO | ✅ | — |
-| DAO/DB tests | ✅ | — |
 | JSP, CSS, JavaScript | ✅ | — |
 | Service, business logic | — | ✅ |
 | Controller/Servlet, filter | — | ✅ |
