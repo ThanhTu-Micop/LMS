@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library Management System — UI Preview</title>
+    <style>
+/* ===== Exact copy of app.css ===== */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+    --color-primary: #2563eb;
+    --color-primary-hover: #1d4ed8;
+    --color-success: #059669;
+    --color-danger: #dc2626;
+    --color-warning: #d97706;
+    --color-text: #111827;
+    --color-text-muted: #6b7280;
+    --color-bg: #f3f4f6;
+    --color-surface: #ffffff;
+    --color-border: #e5e7eb;
+    --color-focus: #3b82f6;
+    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+    --radius: 6px;
+}
+html { line-height: 1.5; tab-size: 4; }
+body {
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    color: var(--color-text); background: var(--color-bg); margin: 0;
+}
+a { color: inherit; text-decoration: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { background: none; border: none; margin: 0; padding: 0; cursor: pointer; }
+
+.app { display: flex; flex-direction: column; min-height: 100vh; }
+.app-header {
+    background: var(--color-surface); border-bottom: 1px solid var(--color-border);
+    padding: 0.75rem 1.5rem; display: flex; align-items: center; gap: 1rem;
+    position: sticky; top: 0; z-index: 100;
+}
+.app-brand { font-weight: 700; font-size: 1.25rem; color: var(--color-primary); cursor:pointer; }
+.app-nav { display: flex; gap: 1.5rem; margin-left: auto; align-items: center; }
+.app-nav a { padding: 0.5rem 0.75rem; border-radius: var(--radius); font-size: 0.95rem; color: var(--color-text-muted); cursor:pointer; }
+.app-nav a:hover, .app-nav a.active { background: #eff6ff; color: var(--color-primary); }
+.app-main { flex: 1; padding: 1.5rem; max-width: 1200px; margin: 0 auto; width: 100%; }
+.app-footer { margin-top: auto; padding: 1rem 1.5rem; color: var(--color-text-muted); font-size: 0.875rem; border-top: 1px solid var(--color-border); background: var(--color-surface); }
+
+.flash { padding: 0.75rem 1rem; border-radius: var(--radius); margin-bottom: 1rem; font-size: 0.95rem; display: flex; align-items: flex-start; gap: 0.5rem; }
+.flash-success { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+.flash-error { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+
+.page-title { font-size: 1.5rem; font-weight: 700; }
+.page-subtitle { color: var(--color-text-muted); font-size: 0.95rem; }
+
+.toolbar { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem; flex-wrap: wrap; background: var(--color-surface); padding: 0.75rem 1rem; border: 1px solid var(--color-border); border-radius: var(--radius); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.5rem 1rem; border-radius: var(--radius); font-size: 0.95rem; font-weight: 500; border: 1px solid transparent; transition: background 0.15s, border-color 0.15s; cursor: pointer; }
+.btn-primary { background: var(--color-primary); color: #fff; border-color: var(--color-primary); }
+.btn-primary:hover:not(:disabled) { background: var(--color-primary-hover); border-color: var(--color-primary-hover); }
+.btn-secondary { background: #f3f4f6; color: var(--color-text); border-color: var(--color-border); }
+.btn-secondary:hover:not(:disabled) { background: #e5e7eb; }
+.btn-danger { background: var(--color-danger); color: #fff; border-color: var(--color-danger); }
+.btn-danger:hover:not(:disabled) { background: #b91c1c; }
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-sm { padding: 0.375rem 0.75rem; font-size: 0.875rem; }
+
+.form-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); padding: 1.5rem; box-shadow: var(--shadow); max-width: 700px; }
+.form-group { margin-bottom: 1rem; }
+.form-label { display: block; margin-bottom: 0.375rem; font-weight: 500; font-size: 0.95rem; }
+.form-control { width: 100%; padding: 0.5rem 0.75rem; border: 1px solid var(--color-border); border-radius: var(--radius); font-size: 0.95rem; background: var(--color-surface); }
+.form-control:focus { outline: none; border-color: var(--color-focus); box-shadow: 0 0 0 3px rgb(59 130 246 / 0.1); }
+.form-select { width: 100%; padding: 0.5rem 0.75rem; border: 1px solid var(--color-border); border-radius: var(--radius); font-size: 0.95rem; background: var(--color-surface); }
+.form-checkbox { display: inline-flex; align-items: center; gap: 0.5rem; }
+.form-actions { display: flex; gap: 0.75rem; margin-top: 1.25rem; flex-wrap: wrap; }
+
+.filter-bar { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+.filter-bar .form-control, .filter-bar .form-select { width: auto; flex: 1 1 160px; min-width: 0; }
+.filter-bar .form-checkbox { flex: 0 0 auto; }
+.filter-bar .btn { flex: 0 0 auto; }
+
+.table-wrap { overflow-x: auto; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); box-shadow: var(--shadow); }
+table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+th, td { padding: 0.75rem 1rem; text-align: left; border-bottom: 1px solid var(--color-border); }
+th { background: #f9fafb; font-weight: 600; color: var(--color-text-muted); position: sticky; top: 0; z-index: 5; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: #f9fafb; }
+.actions-cell { white-space: nowrap; }
+
+.status-badge { display: inline-flex; align-items: center; padding: 0.25rem 0.625rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+.status-available { background: #ecfdf5; color: #065f46; }
+.status-borrowed { background: #fef3c7; color: #92400e; }
+.status-maintenance { background: #f3f4f6; color: #4b5563; }
+.status-active { background: #dbeafe; color: #1e40af; }
+.status-returned { background: #f3f4f6; color: #4b5563; }
+.status-overdue { background: #fee2e2; color: #991b1b; }
+.status-inactive { background: #fee2e2; color: #991b1b; }
+.empty-state { text-align: center; padding: 3rem 1rem; color: var(--color-text-muted); }
+
+.pagination { display: flex; align-items: center; gap: 0.375rem; margin-top: 1rem; justify-content: center; flex-wrap: wrap; }
+.pagination a, .pagination span { padding: 0.375rem 0.75rem; border: 1px solid var(--color-border); border-radius: var(--radius); font-size: 0.875rem; color: var(--color-text); cursor: pointer; }
+.pagination a:hover { background: #f3f4f6; }
+.pagination .current { background: var(--color-primary); color: #fff; border-color: var(--color-primary); }
+
+.text-muted { color: var(--color-text-muted); }
+.text-danger { color: var(--color-danger); }
+.mt-2 { margin-top: 0.5rem; }
+.mb-2 { margin-bottom: 0.5rem; }
+
+@media (max-width: 640px) {
+    .app-header { padding: 0.75rem 1rem; flex-wrap: wrap; gap: 0.75rem; }
+    .app-nav { margin-left: 0; width: 100%; justify-content: flex-end; order: 3; }
+    .app-brand { order: 1; font-size: 1rem; }
+    .toolbar { flex-direction: column; align-items: stretch; }
+    .form-actions { flex-direction: column; }
+    .filter-bar { flex-direction: column; align-items: stretch; }
+    .filter-bar .form-control, .filter-bar .form-select { width: 100%; flex: none; }
+    .pagination { justify-content: flex-start; }
+}
+
+/* Page container: hide all, show active */
+.page { display: none; }
+.page.active { display: block; }
+
+/* Tab indicator */
+.page-tabs { display: flex; gap: 0; border-bottom: 2px solid var(--color-border); margin-bottom: 1.5rem; overflow-x: auto; }
+.page-tabs button { padding: 0.5rem 1rem; font-size: 0.85rem; border: none; background: none; color: var(--color-text-muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; white-space: nowrap; }
+.page-tabs button.active { color: var(--color-primary); border-bottom-color: var(--color-primary); font-weight: 600; }
+.page-tabs button:hover { color: var(--color-primary); }
+    </style>
+</head>
+<body>
+<div class="app">
+    <!-- HEADER -->
+    <header class="app-header">
+        <span class="app-brand" onclick="showPage('dashboard')">Library Management</span>
+        <nav class="app-nav" id="mainNav">
+            <a onclick="showPage('dashboard')" data-page="dashboard" class="active">Dashboard</a>
+            <a onclick="showPage('books')" data-page="books">Books</a>
+            <a onclick="showPage('members')" data-page="members">Members</a>
+            <a onclick="showPage('borrow')" data-page="borrow">Borrow / Return</a>
+            <a onclick="showPage('history')" data-page="history">Loan History</a>
+            <a onclick="showPage('overdue')" data-page="overdue">Overdue</a>
+        </nav>
+    </header>
+
+    <main class="app-main">
+        <div id="demoFlash" aria-live="polite"></div>
+
+        <!-- ========== DASHBOARD ========== -->
+        <div class="page active" id="page-dashboard">
+            <h1 class="page-title">Dashboard</h1>
+            <p class="page-subtitle mt-2">Library activity at a glance.</p>
+
+            <div class="toolbar mb-2">
+                <div class="flash flash-success" style="display:inline-block; margin-right:1rem; margin-bottom:0;">
+                    <strong>Books:</strong> 12 &nbsp;
+                    <strong>Members:</strong> 8 &nbsp;
+                    <strong>Copies:</strong> 35 &nbsp;
+                    <strong>Active loans:</strong> 5 &nbsp;
+                    <strong>Overdue:</strong> 2 &nbsp;
+                    <strong>Available:</strong> 28
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Metric</th><th>Value</th><th>Description</th></tr></thead>
+                    <tbody>
+                        <tr><td><strong>Total books</strong></td><td>12</td><td>Number of book titles in the catalog</td></tr>
+                        <tr><td><strong>Total members</strong></td><td>8</td><td>Number of registered members</td></tr>
+                        <tr><td><strong>Total copies</strong></td><td>35</td><td>Number of physical book copies</td></tr>
+                        <tr><td><strong>Active loans</strong></td><td>5</td><td>Loans that have not been returned</td></tr>
+                        <tr><td><strong>Overdue loans</strong></td><td class="text-danger"><strong>2</strong></td><td>Active loans whose due date is before today</td></tr>
+                        <tr><td><strong>Available copies</strong></td><td>28</td><td>Copies whose status is AVAILABLE</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="mt-2">
+                <a onclick="showPage('books')" class="btn btn-primary">Manage books</a>
+                <a onclick="showPage('members')" class="btn btn-secondary">Manage members</a>
+                <a onclick="showPage('borrow')" class="btn btn-primary">Borrow a book</a>
+            </div>
+        </div>
+
+        <!-- ========== BOOKS LIST ========== -->
+        <div class="page" id="page-books">
+            <h1 class="page-title">Manage books</h1>
+            <p class="page-subtitle mt-2">Search, view, add, edit, and delete book titles.</p>
+
+            <!-- Sub-navigation -->
+            <div class="page-tabs" id="booksTabs">
+                <button class="active" onclick="showBookSub('booksList')">📚 Book List</button>
+                <button onclick="showBookSub('bookView')">🔍 Book Detail</button>
+                <button onclick="showBookSub('bookForm')">➕ Add / Edit Book</button>
+                <button onclick="showBookSub('bookDelete')">🗑️ Delete Book</button>
+            </div>
+
+            <!-- Books List -->
+            <div class="book-sub active" id="booksList">
+                <div class="toolbar mb-2">
+                    <a class="btn btn-primary" onclick="showBookSub('bookForm')">+ Add book</a>
+                </div>
+                <div class="table-wrap">
+                    <div class="filter-bar" style="margin:0.75rem; margin-bottom:0;">
+                        <input type="text" class="form-control" placeholder="Search by ISBN or title" style="min-width:260px;">
+                        <select class="form-select" style="min-width:160px;">
+                            <option>All publishers</option>
+                            <option>NXB Kim Đồng</option>
+                            <option>NXB Trẻ</option>
+                            <option>O'Reilly Media</option>
+                        </select>
+                        <select class="form-select" style="min-width:160px;">
+                            <option>All categories</option>
+                            <option>Fiction</option>
+                            <option>Science</option>
+                            <option>Technology</option>
+                            <option>History</option>
+                        </select>
+                        <input type="text" class="form-control" placeholder="Author name" style="min-width:160px;">
+                        <label class="form-checkbox" style="margin:0;"><input type="checkbox"> Available copies only</label>
+                        <button type="button" class="btn btn-primary" onclick="return demoAction('Search')">Search</button>
+                        <a class="btn btn-secondary" onclick="return demoAction('Filters cleared')">Clear filters</a>
+                    </div>
+                    <table>
+                        <thead><tr><th>ID</th><th>ISBN</th><th>Title</th><th>Publisher</th><th>Category</th><th>Year</th><th>Availability</th><th>Actions</th></tr></thead>
+                        <tbody>
+                            <tr><td>1</td><td>9784041055823</td><td>Suzume</td><td>NXB Kim Đồng</td><td>Fiction</td><td>2022</td><td><span class="status-badge status-available">Available (3)</span></td><td class="actions-cell"><a class="btn btn-sm btn-secondary" onclick="showBookSub('bookView')">View</a> <a class="btn btn-sm btn-secondary" onclick="showBookSub('bookForm')">Edit</a> <a class="btn btn-sm btn-danger" onclick="showBookSub('bookDelete')">Delete</a></td></tr>
+                            <tr><td>2</td><td>9780134685991</td><td>Effective Java</td><td>O'Reilly Media</td><td>Technology</td><td>2018</td><td><span class="status-badge status-available">Available (2)</span></td><td class="actions-cell"><a class="btn btn-sm btn-secondary" onclick="showBookSub('bookView')">View</a> <a class="btn btn-sm btn-secondary" onclick="showBookSub('bookForm')">Edit</a> <a class="btn btn-sm btn-danger" onclick="showBookSub('bookDelete')">Delete</a></td></tr>
+                            <tr><td>3</td><td>9780132350884</td><td>Clean Code</td><td>O'Reilly Media</td><td>Technology</td><td>2008</td><td><span class="status-badge status-borrowed">Unavailable</span></td><td class="actions-cell"><a class="btn btn-sm btn-secondary" onclick="showBookSub('bookView')">View</a> <a class="btn btn-sm btn-secondary" onclick="showBookSub('bookForm')">Edit</a> <a class="btn btn-sm btn-danger" onclick="showBookSub('bookDelete')">Delete</a></td></tr>
+                            <tr><td>4</td><td>9786041234567</td><td>Lịch Sử Việt Nam</td><td>NXB Trẻ</td><td>History</td><td>2020</td><td><span class="status-badge status-available">Available (1)</span></td><td class="actions-cell"><a class="btn btn-sm btn-secondary" onclick="showBookSub('bookView')">View</a> <a class="btn btn-sm btn-secondary" onclick="showBookSub('bookForm')">Edit</a> <a class="btn btn-sm btn-danger" onclick="showBookSub('bookDelete')">Delete</a></td></tr>
+                            <tr><td>5</td><td>9780201633610</td><td>Design Patterns</td><td>O'Reilly Media</td><td>Technology</td><td>1994</td><td><span class="status-badge status-available">Available (4)</span></td><td class="actions-cell"><a class="btn btn-sm btn-secondary" onclick="showBookSub('bookView')">View</a> <a class="btn btn-sm btn-secondary" onclick="showBookSub('bookForm')">Edit</a> <a class="btn btn-sm btn-danger" onclick="showBookSub('bookDelete')">Delete</a></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="pagination">
+                    <span class="current">1</span>
+                    <a>2</a>
+                    <a>3</a>
+                    <a>Next »</a>
+                </div>
+            </div>
+
+            <!-- Book View -->
+            <div class="book-sub" id="bookView" style="display:none;">
+                <h2 class="page-title">Book details</h2>
+                <p class="page-subtitle mt-2">Book metadata, authors, and physical copies.</p>
+                <div class="form-card" style="max-width:600px; margin-top:1rem;">
+                    <div class="form-group"><label class="form-label">Book ID</label><p class="form-control">1</p></div>
+                    <div class="form-group"><label class="form-label">ISBN</label><p class="form-control">9784041055823</p></div>
+                    <div class="form-group"><label class="form-label">Title</label><p class="form-control">Suzume</p></div>
+                    <div class="form-group"><label class="form-label">Publisher</label><p class="form-control">NXB Kim Đồng</p></div>
+                    <div class="form-group"><label class="form-label">Category</label><p class="form-control">Fiction</p></div>
+                    <div class="form-group"><label class="form-label">Publication year</label><p class="form-control">2022</p></div>
+                    <div class="form-group"><label class="form-label">Authors</label><p class="form-control">Makoto Shinkai</p></div>
+                    <div class="form-group"><label class="form-label">Available copies</label><p class="form-control">3</p></div>
+                </div>
+                <h2 class="page-title mt-2" style="margin-top:1.5rem;">Book copies</h2>
+                <div class="table-wrap" style="margin-top:0.5rem;">
+                    <table>
+                        <thead><tr><th>Copy code</th><th>Status</th></tr></thead>
+                        <tbody>
+                            <tr><td>COPY-001</td><td><span class="status-badge status-available">AVAILABLE</span></td></tr>
+                            <tr><td>COPY-002</td><td><span class="status-badge status-available">AVAILABLE</span></td></tr>
+                            <tr><td>COPY-003</td><td><span class="status-badge status-borrowed">BORROWED</span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-2" style="margin-top:1rem;">
+                    <a class="btn btn-secondary" onclick="showBookSub('bookForm')">Edit book</a>
+                    <a class="btn btn-danger" onclick="showBookSub('bookDelete')">Delete book</a>
+                    <a class="btn btn-secondary" onclick="showBookSub('booksList')">Back</a>
+                </div>
+            </div>
+
+            <!-- Book Form (Add/Edit) -->
+            <div class="book-sub" id="bookForm" style="display:none;">
+                <h2 class="page-title">Add / Edit book</h2>
+                <p class="page-subtitle mt-2">Enter the book details, publisher, category, authors, and publication year.</p>
+                <div class="form-card" style="margin-top:1rem;">
+                    <form id="bookDemoForm" onsubmit="return handleBookSubmit();">
+                        <div class="form-group">
+                            <label class="form-label" for="isbn">ISBN <span class="text-danger">*</span></label>
+                            <input type="text" id="isbn" class="form-control" placeholder="e.g. 9784041055823" minlength="13" maxlength="20">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="title">Title <span class="text-danger">*</span></label>
+                            <input type="text" id="title" class="form-control" placeholder="e.g. Clean Code">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Publisher <span class="text-danger">*</span></label>
+                            <select class="form-select">
+                                <option>-- Select a publisher --</option>
+                                <option>NXB Kim Đồng</option>
+                                <option>NXB Trẻ</option>
+                                <option>O'Reilly Media</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Category <span class="text-danger">*</span></label>
+                            <select class="form-select">
+                                <option>-- Select a category --</option>
+                                <option>Fiction</option>
+                                <option>Science</option>
+                                <option>Technology</option>
+                                <option>History</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Publication year</label>
+                            <input type="number" class="form-control" min="1000" max="2100" placeholder="e.g. 2024">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Authors <span class="text-danger">*</span></label>
+                            <select class="form-select" multiple size="4">
+                                <option>Nguyễn Nhật Ánh</option>
+                                <option>Makoto Shinkai</option>
+                                <option>Robert C. Martin</option>
+                                <option>Joshua Bloch</option>
+                                <option>Erich Gamma</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Initial copies</label>
+                            <input type="number" class="form-control" value="0" min="0">
+                            <p class="text-muted">The service creates this many copies with the AVAILABLE status.</p>
+                        </div>
+                        <div class="form-actions">
+                            <button class="btn btn-primary">Save</button>
+                            <a class="btn btn-secondary" onclick="showBookSub('booksList')">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Book Delete Confirmation -->
+            <div class="book-sub" id="bookDelete" style="display:none;">
+                <h2 class="page-title">Delete book</h2>
+                <p class="page-subtitle mt-2">Confirm the deletion of this book and its copies.</p>
+                <div class="form-card" style="max-width:500px; margin-top:1rem;">
+                    <div class="flash flash-error" role="alert">
+                        <strong>Warning:</strong> This action cannot be undone. A book with any loan history cannot be deleted. Otherwise the book, its copies, and its author links are removed.
+                    </div>
+                    <div class="form-group"><label class="form-label">Book</label><p class="form-control">Suzume</p></div>
+                    <div class="form-group"><label class="form-label">ISBN</label><p class="form-control">9784041055823</p></div>
+                    <div class="form-group"><label class="form-label">Copies to delete</label><p class="form-control">3</p></div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-danger" onclick="return handleBookDelete();">Delete book</button>
+                        <a class="btn btn-secondary" onclick="showBookSub('bookView')">Cancel</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== MEMBERS LIST ========== -->
+        <div class="page" id="page-members">
+            <h1 class="page-title">Manage members</h1>
+            <p class="page-subtitle mt-2">Search, add, and edit library members.</p>
+
+            <div class="page-tabs" id="membersTabs">
+                <button class="active" onclick="showMemberSub('membersList')">👥 Member List</button>
+                <button onclick="showMemberSub('memberForm')">➕ Add / Edit Member</button>
+            </div>
+
+            <div class="member-sub active" id="membersList">
+                <div class="toolbar mb-2">
+                    <a class="btn btn-primary" onclick="showMemberSub('memberForm')">+ Add member</a>
+                </div>
+                <div class="table-wrap">
+                    <div class="filter-bar" style="margin:0.75rem; margin-bottom:0;">
+                        <input type="text" class="form-control" placeholder="Search by code or full name" style="min-width:260px;">
+                        <select class="form-select" style="min-width:160px;">
+                            <option>All statuses</option>
+                            <option>Active</option>
+                            <option>Inactive</option>
+                        </select>
+                        <button type="button" class="btn btn-primary" onclick="return demoAction('Search')">Search</button>
+                        <a class="btn btn-secondary" onclick="return demoAction('Filters cleared')">Clear filters</a>
+                    </div>
+                    <table>
+                        <thead><tr><th>Member code</th><th>Full name</th><th>Email</th><th>Status</th><th>Active loans</th><th>Actions</th></tr></thead>
+                        <tbody>
+                            <tr><td>MEM-001</td><td>Nguyễn Văn An</td><td>an.nguyen@email.com</td><td><span class="status-badge status-active">ACTIVE</span></td><td>2</td><td class="actions-cell"><a class="btn btn-sm btn-secondary" onclick="showMemberSub('memberForm')">Edit</a> <a class="btn btn-sm btn-secondary" onclick="showPage('history')">History</a></td></tr>
+                            <tr><td>MEM-002</td><td>Trần Thị Bình</td><td>binh.tran@email.com</td><td><span class="status-badge status-active">ACTIVE</span></td><td>1</td><td class="actions-cell"><a class="btn btn-sm btn-secondary" onclick="showMemberSub('memberForm')">Edit</a> <a class="btn btn-sm btn-secondary" onclick="showPage('history')">History</a></td></tr>
+                            <tr><td>MEM-003</td><td>Lê Hoàng Cường</td><td>cuong.le@email.com</td><td><span class="status-badge status-active">ACTIVE</span></td><td>0</td><td class="actions-cell"><a class="btn btn-sm btn-secondary" onclick="showMemberSub('memberForm')">Edit</a> <a class="btn btn-sm btn-secondary" onclick="showPage('history')">History</a></td></tr>
+                            <tr><td>MEM-004</td><td>Phạm Minh Đức</td><td>duc.pham@email.com</td><td><span class="status-badge status-inactive">INACTIVE</span></td><td>0</td><td class="actions-cell"><a class="btn btn-sm btn-secondary" onclick="showMemberSub('memberForm')">Edit</a> <a class="btn btn-sm btn-secondary" onclick="showPage('history')">History</a></td></tr>
+                            <tr><td>MEM-005</td><td>Võ Thanh Hà</td><td>ha.vo@email.com</td><td><span class="status-badge status-active">ACTIVE</span></td><td>2</td><td class="actions-cell"><a class="btn btn-sm btn-secondary" onclick="showMemberSub('memberForm')">Edit</a> <a class="btn btn-sm btn-secondary" onclick="showPage('history')">History</a></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="pagination">
+                    <span class="current">1</span>
+                    <a>2</a>
+                    <a>Next »</a>
+                </div>
+            </div>
+
+            <div class="member-sub" id="memberForm" style="display:none;">
+                <h2 class="page-title">Add / Edit member</h2>
+                <p class="page-subtitle mt-2">Enter the member code, full name, email, and status.</p>
+                <div class="form-card" style="margin-top:1rem;">
+                    <form id="memberDemoForm" onsubmit="return handleMemberSubmit();">
+                        <div class="form-group">
+                            <label class="form-label">Member code <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" placeholder="e.g. MEM-006" maxlength="50">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Full name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" placeholder="e.g. Nguyễn Thị Mai">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" placeholder="e.g. mai@email.com">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Status <span class="text-danger">*</span></label>
+                            <select class="form-select">
+                                <option selected>Active</option>
+                                <option>Inactive</option>
+                            </select>
+                        </div>
+                        <div class="form-actions">
+                            <button class="btn btn-primary">Save</button>
+                            <a class="btn btn-secondary" onclick="showMemberSub('membersList')">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== BORROW / RETURN ========== -->
+        <div class="page" id="page-borrow">
+            <h1 class="page-title">Borrow / Return</h1>
+
+            <div class="page-tabs" id="loanTabs">
+                <button class="active" onclick="showLoanSub('borrowForm')">📖 Borrow a book</button>
+                <button onclick="showLoanSub('returnForm')">📗 Return a book</button>
+            </div>
+
+            <!-- Borrow -->
+            <div class="loan-sub active" id="borrowForm">
+                <h2 class="page-title">Borrow a book</h2>
+                <p class="page-subtitle mt-2">Select an active member and an available copy. The due date is always 14 calendar days after the loan date.</p>
+                <div class="form-card" style="margin-top:1rem;">
+                    <form id="borrowDemoForm" onsubmit="return handleBorrowSubmit();">
+                        <div class="form-group">
+                            <label class="form-label" for="borrowMember">Member <span class="text-danger">*</span></label>
+                            <select id="borrowMember" class="form-select" required>
+                                <option value="">-- Select an active member --</option>
+                                <option value="MEM-001">MEM-001 — Nguyễn Văn An</option>
+                                <option value="MEM-002">MEM-002 — Trần Thị Bình</option>
+                                <option value="MEM-003">MEM-003 — Lê Hoàng Cường</option>
+                                <option value="MEM-005">MEM-005 — Võ Thanh Hà</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="borrowCopy">Available copy <span class="text-danger">*</span></label>
+                            <select id="borrowCopy" class="form-select" required>
+                                <option value="">-- Select an available copy --</option>
+                                <option value="COPY-001">COPY-001 — Suzume</option>
+                                <option value="COPY-002">COPY-002 — Suzume</option>
+                                <option value="COPY-004">COPY-004 — Effective Java</option>
+                                <option value="COPY-005">COPY-005 — Effective Java</option>
+                                <option value="COPY-010">COPY-010 — Design Patterns</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="borrowLoanDate">Loan date</label>
+                            <input type="date" id="borrowLoanDate" class="form-control">
+                            <p class="text-muted">The due date is computed automatically as the loan date plus 14 calendar days.</p>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Due date (computed)</label>
+                            <p class="form-control" id="borrowDueDate">—</p>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">Borrow book</button>
+                            <a class="btn btn-secondary" onclick="showPage('dashboard')">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Return -->
+            <div class="loan-sub" id="returnForm" style="display:none;">
+                <h2 class="page-title">Return a book</h2>
+                <p class="page-subtitle mt-2">Select an active loan and record the return date.</p>
+                <div class="form-card" style="margin-top:1rem;">
+                    <form id="returnDemoForm" onsubmit="return handleReturnSubmit();">
+                        <div class="form-group">
+                            <label class="form-label" for="returnLoan">Active loan <span class="text-danger">*</span></label>
+                            <select id="returnLoan" class="form-select" required>
+                                <option value="">-- Select an active loan --</option>
+                                <option value="1">Clean Code — Nguyễn Văn An — copy COPY-006 — due 2026-11-20 (overdue)</option>
+                                <option value="2">Suzume — Trần Thị Bình — copy COPY-003 — due 2026-12-01</option>
+                                <option value="3">Effective Java — Võ Thanh Hà — copy COPY-005 — due 2026-12-05</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="returnDate">Return date</label>
+                            <input type="date" id="returnDate" class="form-control">
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">Return book</button>
+                            <a class="btn btn-secondary" onclick="showPage('dashboard')">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== LOAN HISTORY ========== -->
+        <div class="page" id="page-history">
+            <h1 class="page-title">Loan history</h1>
+            <p class="page-subtitle mt-2">View every loan, including returned and overdue items.</p>
+
+            <div class="toolbar mb-2">
+                <a class="btn btn-primary" onclick="showPage('borrow')">New loan</a>
+            </div>
+
+            <div class="table-wrap">
+                <div class="filter-bar" style="margin:0.75rem; margin-bottom:0;">
+                    <select class="form-select" style="min-width:200px;">
+                        <option>All members</option>
+                        <option>MEM-001 — Nguyễn Văn An</option>
+                        <option>MEM-002 — Trần Thị Bình</option>
+                        <option>MEM-003 — Lê Hoàng Cường</option>
+                    </select>
+                    <select class="form-select" style="min-width:150px;">
+                        <option>All statuses</option>
+                        <option>Active</option>
+                        <option>Returned</option>
+                    </select>
+                    <input type="date" class="form-control" style="min-width:160px;">
+                    <input type="date" class="form-control" style="min-width:160px;">
+                    <button type="button" class="btn btn-primary" onclick="return demoAction('Filter')">Filter</button>
+                    <a class="btn btn-secondary" onclick="return demoAction('Filters cleared')">Clear filters</a>
+                </div>
+                <table>
+                    <thead><tr><th>Loan ID</th><th>Book</th><th>Copy</th><th>Member</th><th>Loan date</th><th>Due date</th><th>Return date</th><th>Status</th></tr></thead>
+                    <tbody>
+                        <tr><td>1</td><td>Clean Code</td><td>COPY-006</td><td>Nguyễn Văn An</td><td>2026-11-06</td><td>2026-11-20</td><td>—</td><td><span class="status-badge status-overdue">Overdue (6 days)</span></td></tr>
+                        <tr><td>2</td><td>Suzume</td><td>COPY-003</td><td>Trần Thị Bình</td><td>2026-11-17</td><td>2026-12-01</td><td>—</td><td><span class="status-badge status-active">Active</span></td></tr>
+                        <tr><td>3</td><td>Effective Java</td><td>COPY-005</td><td>Võ Thanh Hà</td><td>2026-11-21</td><td>2026-12-05</td><td>—</td><td><span class="status-badge status-active">Active</span></td></tr>
+                        <tr><td>4</td><td>Design Patterns</td><td>COPY-010</td><td>Nguyễn Văn An</td><td>2026-11-01</td><td>2026-11-15</td><td>2026-11-14</td><td><span class="status-badge status-returned">Returned</span></td></tr>
+                        <tr><td>5</td><td>Lịch Sử Việt Nam</td><td>COPY-008</td><td>Lê Hoàng Cường</td><td>2026-10-20</td><td>2026-11-03</td><td>2026-11-02</td><td><span class="status-badge status-returned">Returned</span></td></tr>
+                        <tr><td>6</td><td>Suzume</td><td>COPY-001</td><td>Võ Thanh Hà</td><td>2026-10-15</td><td>2026-10-29</td><td>—</td><td><span class="status-badge status-overdue">Overdue (28 days)</span></td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="pagination">
+                <span class="current">1</span>
+                <a>2</a>
+                <a>Next »</a>
+            </div>
+        </div>
+
+        <!-- ========== OVERDUE ========== -->
+        <div class="page" id="page-overdue">
+            <h1 class="page-title">Overdue books</h1>
+            <p class="page-subtitle mt-2">Active loans whose due date has already passed.</p>
+
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Loan ID</th><th>Book</th><th>Copy</th><th>Member</th><th>Loan date</th><th>Due date</th><th>Days overdue</th></tr></thead>
+                    <tbody>
+                        <tr><td>1</td><td>Clean Code</td><td>COPY-006</td><td>Nguyễn Văn An</td><td>2026-11-06</td><td>2026-11-20</td><td class="text-danger"><strong>6</strong> days</td></tr>
+                        <tr><td>6</td><td>Suzume</td><td>COPY-001</td><td>Võ Thanh Hà</td><td>2026-10-15</td><td>2026-10-29</td><td class="text-danger"><strong>28</strong> days</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="mt-2" style="margin-top:1rem;">
+                <a class="btn btn-primary" onclick="showPage('borrow')">Return a book</a>
+                <a class="btn btn-secondary" onclick="showPage('dashboard')">Back to dashboard</a>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="app-footer">
+        Library Management System — MVC, JDBC, PostgreSQL. Authentication and RBAC are outside the MVP scope.
+    </footer>
+</div>
+
+<script>
+function todayIso() {
+    const now = new Date();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return now.getFullYear() + '-' + month + '-' + day;
+}
+
+function addDays(isoDate, days) {
+    const parts = isoDate.split('-');
+    const date = new Date(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])));
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+}
+
+function showDemoFlash(message, type) {
+    const container = document.getElementById('demoFlash');
+    if (!container) return;
+    container.innerHTML = '';
+    const box = document.createElement('div');
+    box.className = 'flash ' + (type === 'error' ? 'flash-error' : 'flash-success');
+    box.setAttribute('role', 'alert');
+    const label = document.createElement('strong');
+    label.textContent = type === 'error' ? 'Error: ' : 'Success: ';
+    box.appendChild(label);
+    box.appendChild(document.createTextNode(message));
+    container.appendChild(box);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.clearTimeout(showDemoFlash.timer);
+    showDemoFlash.timer = window.setTimeout(function () {
+        container.innerHTML = '';
+    }, 6000);
+}
+
+function demoAction(message) {
+    showDemoFlash(message + '. Preview only — no data is saved.', 'success');
+    return false;
+}
+
+function updateBorrowDueDate() {
+    const input = document.getElementById('borrowLoanDate');
+    const due = document.getElementById('borrowDueDate');
+    if (!input || !due) return;
+    due.textContent = input.value ? addDays(input.value, 14) : '—';
+}
+
+function handleBorrowSubmit() {
+    const form = document.getElementById('borrowDemoForm');
+    const member = document.getElementById('borrowMember');
+    const copy = document.getElementById('borrowCopy');
+    const loanDate = document.getElementById('borrowLoanDate');
+    if (!member.value) { showDemoFlash('Select an active member.', 'error'); member.focus(); return false; }
+    if (!copy.value) { showDemoFlash('Select an available copy.', 'error'); copy.focus(); return false; }
+    if (!loanDate.value) { showDemoFlash('Choose a loan date.', 'error'); loanDate.focus(); return false; }
+    if (loanDate.value > todayIso()) { showDemoFlash('Loan date cannot be in the future.', 'error'); loanDate.focus(); return false; }
+    const dueDate = addDays(loanDate.value, 14);
+    showDemoFlash('Book borrowed successfully. Due date: ' + dueDate + '. Preview only — no data is saved.', 'success');
+    form.reset();
+    loanDate.value = todayIso();
+    updateBorrowDueDate();
+    return false;
+}
+
+function handleReturnSubmit() {
+    const form = document.getElementById('returnDemoForm');
+    const loan = document.getElementById('returnLoan');
+    const returnDate = document.getElementById('returnDate');
+    if (!loan.value) { showDemoFlash('Select an active loan.', 'error'); loan.focus(); return false; }
+    if (!returnDate.value) { showDemoFlash('Choose a return date.', 'error'); returnDate.focus(); return false; }
+    if (returnDate.value > todayIso()) { showDemoFlash('Return date cannot be in the future.', 'error'); returnDate.focus(); return false; }
+    showDemoFlash('Book returned successfully. Preview only — no data is saved.', 'success');
+    form.reset();
+    returnDate.value = todayIso();
+    return false;
+}
+
+function handleBookSubmit() {
+    showDemoFlash('Book saved successfully. Preview only — no data is saved.', 'success');
+    showBookSub('booksList');
+    return false;
+}
+
+function handleBookDelete() {
+    showDemoFlash('Book deleted successfully. Preview only — no data is saved.', 'success');
+    showBookSub('booksList');
+    return false;
+}
+
+function handleMemberSubmit() {
+    showDemoFlash('Member saved successfully. Preview only — no data is saved.', 'success');
+    showMemberSub('membersList');
+    return false;
+}
+
+function initPreviewForms() {
+    const loanDate = document.getElementById('borrowLoanDate');
+    if (loanDate) {
+        loanDate.value = todayIso();
+        loanDate.max = todayIso();
+        loanDate.addEventListener('change', updateBorrowDueDate);
+        loanDate.addEventListener('input', updateBorrowDueDate);
+        updateBorrowDueDate();
+    }
+    const returnDate = document.getElementById('returnDate');
+    if (returnDate) {
+        returnDate.value = todayIso();
+        returnDate.max = todayIso();
+    }
+    document.querySelectorAll('a:not([href]):not([onclick])').forEach(function (link) {
+        link.addEventListener('click', function (event) {
+            event.preventDefault();
+            demoAction('Pagination is simulated in this preview');
+        });
+    });
+}
+
+initPreviewForms();
+
+function showPage(name) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-' + name).classList.add('active');
+    document.querySelectorAll('.app-nav a').forEach(a => {
+        a.classList.toggle('active', a.dataset.page === name);
+    });
+    window.scrollTo(0, 0);
+}
+
+function showBookSub(id) {
+    document.querySelectorAll('.book-sub').forEach(s => s.style.display = 'none');
+    document.getElementById(id).style.display = 'block';
+    document.querySelectorAll('#booksTabs button').forEach((b, i) => {
+        const ids = ['booksList','bookView','bookForm','bookDelete'];
+        b.classList.toggle('active', ids[i] === id);
+    });
+}
+
+function showMemberSub(id) {
+    document.querySelectorAll('.member-sub').forEach(s => s.style.display = 'none');
+    document.getElementById(id).style.display = 'block';
+    document.querySelectorAll('#membersTabs button').forEach((b, i) => {
+        const ids = ['membersList','memberForm'];
+        b.classList.toggle('active', ids[i] === id);
+    });
+}
+
+function showLoanSub(id) {
+    document.querySelectorAll('.loan-sub').forEach(s => s.style.display = 'none');
+    document.getElementById(id).style.display = 'block';
+    document.querySelectorAll('#loanTabs button').forEach((b, i) => {
+        const ids = ['borrowForm','returnForm'];
+        b.classList.toggle('active', ids[i] === id);
+    });
+}
+</script>
+</body>
+</html>
+
