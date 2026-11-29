@@ -25,7 +25,7 @@ Một thư viện cần quản lý tập trung:
 - **Ràng buộc ở cả database và service**: ISBN, mã bản sao, mã thành viên, email, trạng thái, hạn trả 14 ngày.
 - **Bảo mật cơ bản**: CSRF token, `PreparedStatement` cho truy vấn, UTF-8, session `HttpOnly`.
 - **Giao diện responsive** bằng JSP/JSTL, CSS thuần và JavaScript thuần.
-- **79/79 test pass** trên PostgreSQL 16.15.
+- **Test coverage** bao gồm DAO/DB integration, model, business policy và service integration.
 
 ### 1.3 Phạm vi
 
@@ -38,11 +38,11 @@ Phiên bản hiện tại tập trung vào nghiệp vụ thư viện cho thủ t
 | Ngôn ngữ | Java 17 | Toàn bộ mã nguồn production và test |
 | Web API | Jakarta Servlet 6.0 | Controller, filter, session |
 | View | JSP 3.1, JSTL 3.0.1, EL | Render giao diện phía server |
-| Database | PostgreSQL 16.15 | Lưu trữ, ràng buộc, index, transaction |
+| Database | PostgreSQL 16 | Lưu trữ, ràng buộc, index, transaction |
 | Truy cập dữ liệu | JDBC, PostgreSQL JDBC Driver 42.7.14 | SQL thuần, `PreparedStatement`, `ResultSet` |
 | Build | Maven 3.9+, Maven Wrapper | Biên dịch, test, đóng gói WAR |
 | Runtime | Tomcat 10.1 | Servlet container |
-| Test | JUnit 5.14.4, Surefire 3.5.4 | Unit test và integration test |
+| Test | JUnit 5, Surefire | Unit test và integration test |
 | Giao diện | HTML5, CSS3, JavaScript thuần | Layout, responsive, tương tác form |
 
 ## 3. Kiến trúc hệ thống
@@ -306,7 +306,7 @@ Sơ đồ đầy đủ: [`docs/diagrams/figure-2b-dao-layer.svg`](docs/diagrams/
 ```text
 library-management-system/
 ├── pom.xml
-├── mvnw, mvnw.cmd, .mvn/
+├── mvnw, mvnw.cmd
 ├── src/main/java/com/library/
 │   ├── config/          # DatabaseConnection, AppConfig, ConnectionFactory
 │   ├── controller/      # 13 Servlet, BaseServlet, RequestParams
@@ -334,7 +334,14 @@ library-management-system/
 │   ├── model/           # model/criteria tests
 │   └── service/         # service integration tests
 ├── scripts/             # with-postgres, run-tests
-└── docs/                # thiết kế, database, test, diagram
+└── docs/                # diagrams
+    └── diagrams/
+        ├── figure-2a-domain-model.mmd
+        ├── figure-2a-domain-model.png
+        ├── figure-2a-domain-model.svg
+        ├── figure-2b-dao-layer.mmd
+        ├── figure-2b-dao-layer.png
+        └── figure-2b-dao-layer.svg
 ```
 
 ## 11. Cài đặt và chạy
@@ -415,33 +422,26 @@ Yêu cầu:
 
 ## 12. Kiểm thử
 
-### 12.1 Kết quả hiện tại
+### 12.1 Phân bố test
 
-- **79/79 test pass**, 0 failures, 0 errors, 0 skipped.
-- **15 class test**.
-- Biên dịch **74 file main** và **17 file test** với Java 17.
-- WAR: **4,943,124 bytes**.
-
-### 12.2 Phân bố test
-
-| Nhóm | Số test | Nội dung |
-|---|---:|---|
-| DAO/DB Person 1 | 65 | CRUD, tìm kiếm, phân trang, khóa, ràng buộc, transaction |
-| Model/criteria | 2 | `EntityIdentityTest`, `LoanSearchCriteriaTest` |
-| Business policy | 4 | `LoanPolicy` |
-| Service integration | 8 | Luồng service end-to-end trên `library_test` |
+| Nhóm | Nội dung |
+|---|---|
+| DAO/DB integration | CRUD, tìm kiếm, phân trang, khóa, ràng buộc, transaction |
+| Model/criteria | `EntityIdentityTest`, `LoanSearchCriteriaTest` |
+| Business policy | `LoanPolicy` |
+| Service integration | Luồng service end-to-end trên `library_test` |
 
 Các test DAO/DB tiêu biểu:
 
-- `JdbcBookDAOTest`: 14 test cho CRUD, tìm kiếm, phân trang, ISBN, bản sao.
-- `JdbcMemberDAOTest`: 6 test cho mã, email, trạng thái, tìm kiếm.
-- `JdbcLoanDAOTest`: 4 test cho mượn/trả, khóa, tìm kiếm.
-- `LoanBusinessLogicTest`: 17 test cho quy tắc 14 ngày, quá hạn, trạng thái.
-- `CrossTableSynchronizationTest`: 5 test đồng bộ bảng.
-- `DataConsistencyTest`: 5 test ràng buộc schema.
-- `TransactionIsolationTest`: 2 test cô lập transaction.
+- `JdbcBookDAOTest`: CRUD, tìm kiếm, phân trang, ISBN, bản sao.
+- `JdbcMemberDAOTest`: mã, email, trạng thái, tìm kiếm.
+- `JdbcLoanDAOTest`: mượn/trả, khóa, tìm kiếm.
+- `LoanBusinessLogicTest`: quy tắc 14 ngày, quá hạn, trạng thái.
+- `CrossTableSynchronizationTest`: đồng bộ bảng.
+- `DataConsistencyTest`: ràng buộc schema.
+- `TransactionIsolationTest`: cô lập transaction.
 
-### 12.3 Chạy test
+### 12.2 Chạy test
 
 ```powershell
 .\mvnw.cmd clean test
@@ -458,7 +458,6 @@ Test tích hợp dùng `library_test`, không chạm `library_db`.
 | DAO interface + JDBC DAO | ✅ | — |
 | DAO/DB tests | ✅ | — |
 | JSP, CSS, JavaScript | ✅ | — |
-| Tài liệu thiết kế, database, test | ✅ | — |
 | Service, business logic | — | ✅ |
 | Controller/Servlet, filter | — | ✅ |
 | `pom.xml`, Maven Wrapper, WAR | — | ✅ |
@@ -467,16 +466,7 @@ Test tích hợp dùng `library_test`, không chạm `library_db`.
 
 ## 14. Tài liệu
 
-- [`docs/class-design.md`](docs/class-design.md) — thiết kế lớp, quan hệ, OOP, kiến trúc package.
-- [`docs/database-design.md`](docs/database-design.md) — ERD, bảng, ràng buộc, index, seed.
-- [`docs/implementation-plan.md`](docs/implementation-plan.md) — hợp đồng DAO, transaction, UI/UX, Definition of Done.
-- [`docs/java-concepts-mapping.md`](docs/java-concepts-mapping.md) — ánh xạ khái niệm Java với mã nguồn.
-- [`docs/runtime-toolchain-audit.md`](docs/runtime-toolchain-audit.md) — môi trường và bằng chứng kiểm chứng.
-- [`docs/test-suite-report.md`](docs/test-suite-report.md) — báo cáo bộ test.
-- [`docs/person1-implementation-plan.md`](docs/person1-implementation-plan.md) — kế hoạch Person 1.
-- [`docs/person2-controller-todo.md`](docs/person2-controller-todo.md) — checklist Controller/Service của Person 2.
-- [`docs/person1-simplification-plan.md`](docs/person1-simplification-plan.md) — kế hoạch tối giản Person 1.
+- [`docs/diagrams/figure-2a-domain-model.svg`](docs/diagrams/figure-2a-domain-model.svg) — Mô hình miền, entity, criteria, enum (Mermaid source: `.mmd`).
+- [`docs/diagrams/figure-2b-dao-layer.svg`](docs/diagrams/figure-2b-dao-layer.svg) — Tầng DAO, interface & implementation (Mermaid source: `.mmd`).
 
-### Tài liệu tham khảo
-
-- `docs/reference/JavaOOP - Report Content Guideline (2).docx` — guideline nội dung báo cáo của môn học. Thư mục `docs/reference/` chỉ dùng cục bộ và không đưa vào Git.
+*Lưu ý: Các tài liệu phân tích, kế hoạch, báo cáo test (`class-design.md`, `database-design.md`, `implementation-plan.md`, `java-concepts-mapping.md`, `test-suite-report.md`, v.v.) đã được di chuyển ra khỏi repository để giữ source sạch. Nếu cần tham khảo, xin liên hệ nhóm tác giả.*
