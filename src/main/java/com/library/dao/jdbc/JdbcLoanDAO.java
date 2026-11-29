@@ -29,6 +29,9 @@ import java.util.Optional;
  */
 public class JdbcLoanDAO implements LoanDAO {
 
+    private static final String STATUS_RETURNED = LoanStatus.RETURNED.name();
+    private static final String STATUS_ACTIVE = LoanStatus.ACTIVE.name();
+
     private static final String INSERT =
             "INSERT INTO loans (copy_id, member_id, loan_date, due_date, return_date, status) " +
             "VALUES (?, ?, ?, ?, ?, ?)";
@@ -54,7 +57,7 @@ public class JdbcLoanDAO implements LoanDAO {
             "WHERE l.copy_id = ? AND l.return_date IS NULL FOR UPDATE";
 
     private static final String MARK_RETURNED =
-            "UPDATE loans SET return_date = ?, status = 'RETURNED' WHERE loan_id = ? AND return_date IS NULL";
+            "UPDATE loans SET return_date = ?, status = '" + STATUS_RETURNED + "' WHERE loan_id = ? AND return_date IS NULL";
 
     private static final String COUNT_SEARCH_BASE =
             "SELECT COUNT(*) FROM loans l WHERE 1 = 1";

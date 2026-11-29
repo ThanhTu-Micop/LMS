@@ -26,6 +26,8 @@ import java.util.Optional;
  */
 public class JdbcMemberDAO implements MemberDAO {
 
+    private static final String STATUS_ACTIVE = MemberStatus.ACTIVE.name();
+
     private static final String SELECT_COLUMNS =
             "SELECT m.member_id, m.member_code, m.full_name, m.email, m.status, m.created_at, " +
             "(SELECT COUNT(*) FROM loans l " +
@@ -34,13 +36,15 @@ public class JdbcMemberDAO implements MemberDAO {
 
     private static final String FIND_BY_ID = SELECT_COLUMNS + "WHERE m.member_id = ?";
 
+    private static final String FIND_BY_ID_FOR_UPDATE = SELECT_COLUMNS + "WHERE m.member_id = ? FOR UPDATE";
+
     private static final String COUNT_SEARCH_BASE =
             "SELECT COUNT(*) FROM members m WHERE 1 = 1";
 
     private static final String SEARCH_BASE = SELECT_COLUMNS + "WHERE 1 = 1";
 
     private static final String FIND_ALL_ACTIVE =
-            SELECT_COLUMNS + "WHERE m.status = 'ACTIVE' ORDER BY m.member_id";
+            SELECT_COLUMNS + "WHERE m.status = '" + STATUS_ACTIVE + "' ORDER BY m.member_id";
 
     private static final String INSERT =
             "INSERT INTO members (member_code, full_name, email, status) VALUES (?, ?, ?, ?)";
@@ -63,6 +67,18 @@ public class JdbcMemberDAO implements MemberDAO {
             }
         } catch (SQLException e) {
             throw new DataAccessException("Failed to find member by id: " + memberId, e);
+        }
+    }
+
+    @Override
+    public Optional<Member> findByIdForUpdate(Connection c, int memberId) {
+        try (PreparedStatement ps = c.prepareStatement(FIND_BY_ID_FOR_UPDATE)) {
+            ps.setInt(1, memberId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(mapMember(rs)) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Failed to find member by id for update: " + memberId, e);
         }
     }
 

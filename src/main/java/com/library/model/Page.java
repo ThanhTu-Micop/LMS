@@ -24,7 +24,7 @@ public class Page<T> {
         this.totalElements = totalElements;
         this.page = Math.max(0, page);
         this.size = Math.max(1, size);
-        this.totalPages = size <= 0 ? 0 : (int) Math.ceil((double) totalElements / size);
+        this.totalPages = this.size <= 0 ? 0 : (int) Math.ceil((double) totalElements / this.size);
     }
 
     public List<T> getContent() {

@@ -4,6 +4,7 @@ import com.library.dao.DashboardDAO;
 import com.library.dao.LoanDAO;
 import com.library.exception.DataAccessException;
 import com.library.model.DashboardStats;
+import com.library.model.enums.CopyStatus;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -20,11 +21,13 @@ import java.time.LocalDate;
  */
 public class JdbcDashboardDAO implements DashboardDAO {
 
+    private static final String STATUS_AVAILABLE = CopyStatus.AVAILABLE.name();
+
     private static final String COUNT_BOOKS = "SELECT COUNT(*) FROM books";
     private static final String COUNT_MEMBERS = "SELECT COUNT(*) FROM members";
     private static final String COUNT_COPIES = "SELECT COUNT(*) FROM book_copies";
     private static final String COUNT_AVAILABLE_COPIES =
-            "SELECT COUNT(*) FROM book_copies WHERE status = 'AVAILABLE'";
+            "SELECT COUNT(*) FROM book_copies WHERE status = '" + STATUS_AVAILABLE + "'";
 
     private final LoanDAO loanDao;
 

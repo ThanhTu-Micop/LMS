@@ -5,6 +5,7 @@ import com.library.exception.DataAccessException;
 import com.library.model.Book;
 import com.library.model.Page;
 import com.library.model.criteria.BookSearchCriteria;
+import com.library.model.enums.CopyStatus;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -25,12 +26,14 @@ import java.util.Optional;
  */
 public class JdbcBookDAO implements BookDAO {
 
+    private static final String STATUS_AVAILABLE = CopyStatus.AVAILABLE.name();
+
     private static final String SELECT_COLUMNS =
             "SELECT b.book_id, b.isbn, b.title, b.publisher_id, b.category_id, " +
             "b.publication_year, b.created_at, " +
             "p.name AS publisher_name, c.name AS category_name, " +
             "(SELECT COUNT(*) FROM book_copies bc " +
-            " WHERE bc.book_id = b.book_id AND bc.status = 'AVAILABLE') AS available_copies " +
+            " WHERE bc.book_id = b.book_id AND bc.status = '" + STATUS_AVAILABLE + "') AS available_copies " +
             "FROM books b " +
             "JOIN publishers p ON p.publisher_id = b.publisher_id " +
             "JOIN categories c ON c.category_id = b.category_id ";
@@ -218,7 +221,7 @@ public class JdbcBookDAO implements BookDAO {
         }
         if (Boolean.TRUE.equals(criteria.getAvailableOnly())) {
             String clause = " AND EXISTS (SELECT 1 FROM book_copies bc " +
-                    "WHERE bc.book_id = b.book_id AND bc.status = 'AVAILABLE')";
+                    "WHERE bc.book_id = b.book_id AND bc.status = '" + STATUS_AVAILABLE + "')";
             countSql.append(clause);
             dataSql.append(clause);
         }

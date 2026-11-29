@@ -1,6 +1,6 @@
 package com.library.service.impl;
 
-import com.library.config.DatabaseConnection;
+import com.library.config.ConnectionFactory;
 import com.library.dao.DashboardDAO;
 import com.library.dao.jdbc.JdbcDashboardDAO;
 import com.library.exception.DataAccessException;
@@ -17,11 +17,12 @@ import java.time.LocalDate;
 public class DashboardServiceImpl implements DashboardService {
 
     private final DashboardDAO dashboardDAO = new JdbcDashboardDAO();
+    private final ConnectionFactory connectionFactory = new ConnectionFactory();
 
     @Override
     public DashboardStats getStats(LocalDate today) {
         LocalDate referenceDate = today != null ? today : LocalDate.now();
-        try (Connection connection = DatabaseConnection.getConnection()) {
+        try (Connection connection = connectionFactory.getConnection()) {
             return dashboardDAO.getStats(connection, referenceDate);
         } catch (SQLException e) {
             throw new DataAccessException("Could not open a database connection for dashboard stats", e);

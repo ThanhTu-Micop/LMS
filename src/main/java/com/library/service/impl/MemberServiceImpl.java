@@ -111,7 +111,7 @@ public class MemberServiceImpl implements MemberService {
         try {
             connection = TransactionManager.begin(connectionFactory);
 
-            Member existing = memberDAO.findById(connection, member.getMemberId()).orElse(null);
+            Member existing = memberDAO.findByIdForUpdate(connection, member.getMemberId()).orElse(null);
             if (existing == null) {
                 throw new NotFoundException("Member " + member.getMemberId() + " was not found.");
             }

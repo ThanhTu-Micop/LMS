@@ -48,6 +48,8 @@ public class LoanHistoryServlet extends BaseServlet {
             ValidationException rangeError =
                     new ValidationException("From date cannot be after the to date.");
             applyValidationErrors(request, response, rangeError);
+            forward(request, response, VIEW);
+            return;
         }
 
         request.setAttribute("criteria", criteria);

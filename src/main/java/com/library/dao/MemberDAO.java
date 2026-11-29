@@ -20,6 +20,8 @@ public interface MemberDAO {
 
     Optional<Member> findById(Connection c, int memberId);
 
+    Optional<Member> findByIdForUpdate(Connection c, int memberId);
+
     Page<Member> search(Connection c, MemberSearchCriteria criteria);
 
     List<Member> findAllActive(Connection c);

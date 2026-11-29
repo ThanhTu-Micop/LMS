@@ -77,14 +77,14 @@ flowchart LR
 
 | Package | Thành phần | Trách nhiệm |
 |---|---|---|
-| `com.library.config` | `DatabaseConnection`, `AppConfig`, `ConnectionFactory`, `AppStartupListener` | Cấu hình kết nối, hằng số dùng chung, khởi động ứng dụng |
+| `com.library.config` | `DatabaseConnection`, `DatabaseConnectionFactory`, `AppConfig`, `ConnectionFactory`, `AppStartupListener` | Cấu hình kết nối, hằng số dùng chung, khởi động ứng dụng |
 | `com.library.controller` | 13 Servlet, `BaseServlet`, `RequestParams` | Nhận request, validation đầu vào, forward/redirect, mã lỗi HTTP |
 | `com.library.service` | 4 interface + 4 implementation, `LoanPolicy` | Nghiệp vụ, transaction, tính quá hạn, đồng bộ trạng thái |
 | `com.library.dao` | 9 interface | Contract truy cập dữ liệu |
 | `com.library.dao.jdbc` | 9 JDBC DAO | SQL, `PreparedStatement`, `ResultSet`, khóa `FOR UPDATE` |
 | `com.library.model` | 9 model, 4 criteria, 3 enum | Dữ liệu miền, bộ lọc, trạng thái type-safe |
 | `com.library.filter` | `EncodingFilter`, `CsrfFilter`, `FlashFilter` | UTF-8, CSRF, flash message |
-| `com.library.exception` | `ValidationException`, `NotFoundException`, `BusinessRuleException`, `DataAccessException` | Phân loại lỗi nghiệp vụ và lỗi dữ liệu |
+| `com.library.exception` | `ValidationException`, `NotFoundException`, `BusinessRuleException`, `DataAccessException`, `LibraryException` | Phân loại lỗi nghiệp vụ và lỗi dữ liệu |
 | `com.library.util` | `TransactionManager`, `SqlStateMapper`, `Flash` | Hỗ trợ transaction, ánh xạ SQLState, flash message |
 
 ## 4. Chức năng
@@ -271,7 +271,7 @@ Sơ đồ đầy đủ: [`docs/diagrams/figure-2b-dao-layer.svg`](docs/diagrams/
 - Các màn hình:
   - Dashboard.
   - Danh sách, chi tiết, thêm, sửa, xóa sách.
-  - Danh sách, thêm, sửa thành viên.
+  - Danh sách, thêm/sửa thành viên (chung 1 `form.jsp`).
   - Mượn sách, trả sách, lịch sử mượn, sách quá hạn.
   - Trang lỗi 403, 404, 409, 500.
 - CSS thuần hỗ trợ layout responsive, bảng dữ liệu, form, nút, flash message và trạng thái lỗi.

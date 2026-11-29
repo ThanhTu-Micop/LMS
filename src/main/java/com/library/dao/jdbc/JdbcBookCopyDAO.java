@@ -23,6 +23,8 @@ import java.util.Optional;
  */
 public class JdbcBookCopyDAO implements BookCopyDAO {
 
+    private static final String STATUS_AVAILABLE = CopyStatus.AVAILABLE.name();
+
     private static final String FIND_BY_BOOK_ID =
             "SELECT copy_id, book_id, copy_code, status, created_at " +
             "FROM book_copies WHERE book_id = ? ORDER BY copy_code";
@@ -36,7 +38,7 @@ public class JdbcBookCopyDAO implements BookCopyDAO {
             "b.title AS book_title " +
             "FROM book_copies bc " +
             "JOIN books b ON b.book_id = bc.book_id " +
-            "WHERE bc.status = 'AVAILABLE' " +
+            "WHERE bc.status = '" + STATUS_AVAILABLE + "' " +
             "ORDER BY b.title, bc.copy_code";
 
     private static final String INSERT =
