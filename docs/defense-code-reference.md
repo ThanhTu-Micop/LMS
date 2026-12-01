@@ -3,7 +3,7 @@
 Tài liệu tham chiếu kỹ thuật tiếng Việt giúp thành viên nhóm trả lời câu hỏi của giảng viên trong buổi bảo vệ đồ án Java. Mỗi khái niệm được trình bày theo cấu trúc: **đây là gì → vì sao dự án dùng → chính xác ở đâu trong mã nguồn**.
 
 - **Repository:** https://github.com/ThanhTu-Micop/LMS
-- **Phiên bản được phân tích:** commit `61dc470` (Nit fixes: README 50→51 method, DashboardServiceImpl consistent constructor injection)
+- **Phiên bản được phân tích:** mã nguồn hiện tại trên nhánh `main`; các tham chiếu `file:line` đã được rà soát lại sau lần tinh chỉnh gần nhất.
 - **Ngôn ngữ tài liệu:** Tiếng Việt — định danh Java giữ nguyên tiếng Anh.
 - **Quy ước đường dẫn:** mọi đường dẫn là repository-relative (ví dụ `src/main/java/com/library/model/Book.java:16`).
 
@@ -349,8 +349,8 @@ public BookServiceImpl(ConnectionFactory connectionFactory) { ... this.connectio
 
 ### C.3 Access modifier
 - **Trạng thái:** ✅ Implemented — cả 4 mức.
-- **Vị trí:** `public` (`Book.java:16`), `private` (`Book.java:18`), `protected` (`BaseServlet.java:24`), package-private (`JdbcDashboardDAO.java:38`).
-- **Mục đích:** `private` cho hằng số nội bộ; `protected` cho subclass; package-private cho DAO constructor.
+- **Vị trí:** `public` (`Book.java:16`), `private` (`Book.java:18`), `protected` (`BaseServlet.java:24`), package-private (`RequestParams.java:19`).
+- **Mục đích:** `private` cho hằng số nội bộ; `protected` cho subclass; package-private cho helper dùng trong package `controller`.
 - **Q:** *"Vì sao `forward` là `protected`?"* **A:** Helper cho subclass; `public` cho class ngoài bypass convention.
 
 ### C.4 static & final
@@ -909,7 +909,7 @@ return "%" + escaped + "%";      // :244
 - **Service:** `LoanServiceImpl.getOverdueLoans` (`:67-79`) — `setOverdueOnly(true)` (:71), `setToday(LocalDate.now())` (:70, :72), `loanDAO.search` (:75), `enrichPage` (:76) apply `LoanPolicy.applyOverdue`.
 - **DAO:** `JdbcLoanDAO.search` (`:144-182`) + `appendFilters` (`:227-277`) — clause `AND l.return_date IS NULL AND l.due_date < ?` (:272); throw `IllegalStateException` nếu today null (:269-271).
 - **Policy:** `LoanPolicy.isOverdue` (`:30-35`) — `returnDate == null && dueDate.isBefore(today)`; `daysOverdue` (`:38-43`) — `ChronoUnit.DAYS.between(dueDate, today)`; `applyOverdue` (`:48-54`) set cả `overdue` flag + `daysOverdue`.
-- **Dashboard** dùng cùng path: `DashboardServiceImpl.getStats` → `JdbcDashboardDAO.getStats` (`:43-53`) → `loanDao.countOverdue(c, today)` (`:49`).
+- **Dashboard** dùng cùng path: `DashboardServiceImpl.getStats` → `JdbcDashboardDAO.getStats` (`:39-49`) → `loanDao.countOverdue(c, today)` (`:45`).
 
 ### F.7 Availability Checks
 - **Borrow form:** `LoanBorrowServlet.prepareForm` (`:98-104`) → `loanService.getAvailableCopies()` (`:100`).
@@ -1183,7 +1183,7 @@ Welcome file: `<welcome-file>dashboard</welcome-file>` (`web.xml:156-158`) → m
 
 ### I.10 Maven Wrapper
 - `mvnw` (Unix) và `mvnw.cmd` (Windows) tồn tại.
-- **Note:** thư mục `.mvn/` **không tồn tại** → `mvnw` script không tự resolve Maven distribution được; cần Maven 3.9+ install hệ thống (như README §11.1 đã allow).
+- Thư mục `.mvn/wrapper/` chứa `maven-wrapper.properties` với `distributionUrl` trỏ tới Maven 3.9.9; wrapper tự tải Maven distribution ở lần chạy đầu tiên.
 
 ### I.11 context.xml
 `src/main/webapp/META-INF/context.xml` — tối giản:
@@ -1229,8 +1229,8 @@ Tổng cộng **62 câu hỏi** chia 10 nhóm. Mỗi câu có: câu hỏi, trả
 - **Follow-up:** `static` method có override được không?
 
 **Q5.** Package-private (default) access khi nào dùng?
-- **A:** Chỉ class cùng package truy cập. `JdbcDashboardDAO` constructor package-private (`JdbcDashboardDAO.java:38`) — chỉ DAO trong package `dao.jdbc` instantiate.
-- **Source:** `dao/jdbc/JdbcDashboardDAO.java:38`
+- **A:** Chỉ class cùng package truy cập. `RequestParams.text(...)` là package-private (`RequestParams.java:19`) — chỉ các servlet trong package `controller` dùng trực tiếp.
+- **Source:** `controller/RequestParams.java:19`
 - **Follow-up:** Vì sao không `public`?
 
 **Q6.** Vì sao `AppConfig` có `private constructor`?
@@ -1482,7 +1482,7 @@ Tổng cộng **62 câu hỏi** chia 10 nhóm. Mỗi câu có: câu hỏi, trả
 **Q52.** Test framework dùng gì? Bao nhiêu test?
 - **A:** **Không có test hiện tại.** Từng có JUnit 5.14.4 + 79 test, đã xoá commit `ae84ec0` (18 file, 3076 dòng). JUnit/surefire gỡ khỏi `pom.xml` commit `ec09dc1`.
 - **Source:** `git log` commit `ae84ec0`, `ec09dc1`; `ls src/test` → not exist
-- **Follow-up:** Vì sao xoá test? (A: Decision của team — xem README §14 note)
+- **Follow-up:** Vì sao xoá test? (A: Decision của team — xem README §13 note)
 
 **Q53.** Test integration hay unit?
 - **A:** **Đã xoá cả hai.** Từng có: unit test (`EntityIdentityTest`, `LoanPolicyTest`, `LoanSearchCriteriaTest`), integration test (`ServiceIntegrationTest` 248 dòng end-to-end trên `library_test`), DB test (`manual-relation-test.sql` 48 probe).
@@ -1634,7 +1634,7 @@ Bảng tra nhanh: giảng viên hỏi về khái niệm → tìm ngay file/class
 | Return | `LoanReturnServlet.java:49-81` | `LoanServiceImpl.returnLoan :189-255` | `JdbcLoanDAO.markReturned :133-142` + `JdbcBookCopyDAO.updateStatus` | `JdbcLoanDAO.java:59-60` |
 | Loan history | `LoanHistoryServlet.java:36-64` | `LoanServiceImpl.getBorrowingHistory :54-65` | `JdbcLoanDAO.search :144-182` | `JdbcLoanDAO.java:166` (LIMIT/OFFSET) |
 | Overdue | `LoanOverdueServlet.java:32-44` | `LoanServiceImpl.getOverdueLoans :67-79` | `JdbcLoanDAO.search` + `appendFilters :272` | `JdbcLoanDAO.java:272` |
-| Dashboard | `DashboardServlet.java:35-44` | `DashboardServiceImpl.getStats :32` | `JdbcDashboardDAO.getStats :43-53` | `JdbcDashboardDAO.java:30` |
+| Dashboard | `DashboardServlet.java:35-44` | `DashboardServiceImpl.getStats :32` | `JdbcDashboardDAO.getStats :39-49` | `JdbcDashboardDAO.java:30` |
 
 ### K.5 Security
 
@@ -1683,8 +1683,8 @@ Bảng tra nhanh: giảng viên hỏi về khái niệm → tìm ngay file/class
   - Không có test tự động → mọi verification là thủ công.
   - Không có connection pool → mỗi request mở connection mới.
   - Không có auth → mọi endpoint reachable nếu pass CSRF.
-  - `.mvn/` directory không tồn tại → `mvnw` cần Maven hệ thống.
+  - Maven Wrapper cần Internet ở lần chạy đầu tiên để tải Maven distribution.
   - `context.xml` không khai báo JNDI resource.
 
-*Tài liệu này phản ánh trạng thái repo tại commit `61dc470`. Mọi file:line reference đã được verify bằng đọc file trực tiếp. Không có code nào bị sửa đổi.*
+*Tài liệu này phản ánh trạng thái mã nguồn hiện tại trên nhánh `main`. Các tham chiếu `file:line` đã được rà soát lại sau lần tinh chỉnh gần nhất.*
 

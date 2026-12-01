@@ -33,7 +33,7 @@ public interface LoanService {
     /** Returns every active loan with derived overdue fields for the return screen. */
     List<Loan> getActiveLoans();
 
-    /** Returns every active loan as of {@code today}; used by tests and deterministic views. */
+    /** Returns every active loan as of {@code today}; the no-arg overload uses the current date. */
     List<Loan> getActiveLoans(LocalDate today);
 
     /** Returns every AVAILABLE copy with its book title for the borrow screen. */

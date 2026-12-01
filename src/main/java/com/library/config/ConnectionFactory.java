@@ -5,7 +5,7 @@ import java.sql.SQLException;
 
 /**
  * Creates a database connection. Production uses {@link DatabaseConnectionFactory};
- * tests can use a different implementation for the test database.
+ * callers can supply a different implementation when needed.
  */
 public interface ConnectionFactory {
 

@@ -16,7 +16,7 @@ import java.time.LocalDate;
  * JDBC implementation of {@link DashboardDAO}.
  *
  * <p>Handwritten SQL through JDBC; no ORM. The overdue metric uses the caller-supplied
- * {@code today} instead of the database clock so tests are deterministic. Loan counts are
+ * {@code today} instead of the database clock so the metric is deterministic. Loan counts are
  * delegated to {@link JdbcLoanDAO} so the predicate lives in one place.
  */
 public class JdbcDashboardDAO implements DashboardDAO {
@@ -32,11 +32,7 @@ public class JdbcDashboardDAO implements DashboardDAO {
     private final LoanDAO loanDao;
 
     public JdbcDashboardDAO() {
-        this(new JdbcLoanDAO());
-    }
-
-    JdbcDashboardDAO(LoanDAO loanDao) {
-        this.loanDao = loanDao;
+        this.loanDao = new JdbcLoanDAO();
     }
 
     @Override

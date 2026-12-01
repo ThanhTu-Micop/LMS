@@ -26,7 +26,6 @@ Một thư viện cần quản lý tập trung:
 - **Bảo mật cơ bản**: CSRF token, `PreparedStatement` cho truy vấn, UTF-8, session `HttpOnly`.
 - **Giao diện responsive** bằng JSP/JSTL, CSS thuần và JavaScript thuần.
 
-
 ### 1.3 Phạm vi
 
 Phiên bản hiện tại tập trung vào nghiệp vụ thư viện cho thủ thư. Ứng dụng chưa gồm đăng nhập, phân quyền người dùng, mượn trực tuyến hoặc thanh toán. Dữ liệu tác giả, thể loại và nhà xuất bản được nạp từ seed và sử dụng trong form sách.
@@ -305,6 +304,7 @@ Sơ đồ đầy đủ: [`docs/diagrams/figure-2b-dao-layer.svg`](docs/diagrams/
 ```text
 library-management-system/
 ├── pom.xml
+├── .mvn/wrapper/       # Maven Wrapper distribution config
 ├── mvnw, mvnw.cmd
 ├── src/main/java/com/library/
 │   ├── config/          # DatabaseConnection, AppConfig, ConnectionFactory
@@ -328,7 +328,8 @@ library-management-system/
 │   ├── WEB-INF/web.xml
 │   └── assets/          # css, js
 ├── scripts/             # with-postgres
-└── docs/                # diagrams
+└── docs/
+    ├── defense-code-reference.md
     └── diagrams/
         ├── figure-2a-domain-model.mmd
         ├── figure-2a-domain-model.png
@@ -383,6 +384,8 @@ psql -h 127.0.0.1 -p 5432 -U library_app -d library_db -v ON_ERROR_STOP=1 -f src
 
 Kết quả: `target/library-management-system.war`.
 
+Wrapper tự tải Maven 3.9.9 ở lần chạy đầu tiên. Nếu máy đã cài Maven 3.9+, có thể dùng `mvn clean package` thay thế.
+
 ### 11.5 Deploy Tomcat
 
 1. Set biến môi trường `DB_URL`, `DB_USER`, `DB_PASSWORD` (hoặc `DB_CONFIG`) cho tiến trình Tomcat.
@@ -406,7 +409,7 @@ Kết quả: `target/library-management-system.war`.
 | Transaction, CSRF, error mapping | — | ✅ |
 | Tomcat deployment, HTTP integration | — | ✅ |
 
-## 14. Tài liệu
+## 13. Tài liệu
 
 - [`docs/diagrams/figure-2a-domain-model.svg`](docs/diagrams/figure-2a-domain-model.svg) — Mô hình miền, entity, criteria, enum (Mermaid source: `.mmd`).
 - [`docs/diagrams/figure-2b-dao-layer.svg`](docs/diagrams/figure-2b-dao-layer.svg) — Tầng DAO, interface & implementation (Mermaid source: `.mmd`).

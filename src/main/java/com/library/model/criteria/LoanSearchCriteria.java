@@ -7,7 +7,7 @@ import java.time.LocalDate;
  * Search filters for loan history and overdue screens.
  *
  * <p>The DAO applies every non-null criterion. {@code today} is supplied explicitly by the
- * caller for overdue queries so date-sensitive queries stay deterministic and testable; it
+ * caller for overdue queries so date-sensitive queries stay deterministic; it
  * defaults to {@code null}, and the DAO rejects an overdue-only query that leaves it unset.
  */
 public class LoanSearchCriteria extends PageCriteria {
