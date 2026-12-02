@@ -5,7 +5,7 @@
 | Thông tin | Giá trị |
 |---|---|
 | Repository | `ThanhTu-Micop/LMS` |
-| Commit audit | `22543a8` (audit gốc); defense bổ sung ở commit kế tiếp |
+| Commit audit | `22543a8` (audit gốc); defense bổ sung ở `d89c608` |
 | Ngày audit | 2026-12-02 |
 | Phạm vi | `pom.xml`, `src/main/java`, `src/main/webapp`, `src/main/resources/db` |
 | Cách kiểm tra | Đọc trực tiếp source, đối chiếu khai báo class/method, thống kê bằng `Select-String` |
