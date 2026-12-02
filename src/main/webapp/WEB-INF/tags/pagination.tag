@@ -15,7 +15,10 @@
                     </c:if>
                 </c:forEach>
             </c:url>
-            <a href="${previousUrl}" class="btn btn-sm btn-secondary">Previous</a>
+            <a href="${previousUrl}" class="btn btn-sm btn-secondary">
+                <svg class="icon" width="14" height="14" aria-hidden="true" focusable="false"><use href="#icon-chevron-left"/></svg>
+                Previous
+            </a>
         </c:if>
         <span class="current">Page <c:out value="${pageData.page + 1}" /> / <c:out value="${pageData.totalPages}" /></span>
         <c:if test="${not pageData.last}">
@@ -27,7 +30,10 @@
                     </c:if>
                 </c:forEach>
             </c:url>
-            <a href="${nextUrl}" class="btn btn-sm btn-secondary">Next</a>
+            <a href="${nextUrl}" class="btn btn-sm btn-secondary">
+                Next
+                <svg class="icon" width="14" height="14" aria-hidden="true" focusable="false"><use href="#icon-chevron-right"/></svg>
+            </a>
         </c:if>
     </div>
 </c:if>

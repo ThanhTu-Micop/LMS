@@ -6,77 +6,94 @@
     <c:param name="currentPage" value="dashboard" />
 </c:import>
 
-<h1 class="page-title">Dashboard</h1>
-<p class="page-subtitle mt-2">Library activity at a glance.</p>
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Dashboard</h1>
+        <p class="page-subtitle">Library activity at a glance.</p>
+    </div>
+</div>
 
-<div class="toolbar mb-2">
-    <c:if test="${not empty dashboardStats}">
-        <div class="flash flash-success" style="display:inline-block; margin-right:1rem;">
-            <strong>Books:</strong> <c:out value="${dashboardStats.totalBooks}" /> &nbsp;
-            <strong>Members:</strong> <c:out value="${dashboardStats.totalMembers}" /> &nbsp;
-            <strong>Copies:</strong> <c:out value="${dashboardStats.totalCopies}" /> &nbsp;
-            <strong>Active loans:</strong> <c:out value="${dashboardStats.activeLoans}" /> &nbsp;
-            <strong>Overdue:</strong> <c:out value="${dashboardStats.overdueLoans}" /> &nbsp;
-            <strong>Available:</strong> <c:out value="${dashboardStats.availableCopies}" />
+<c:choose>
+    <c:when test="${empty dashboardStats}">
+        <div class="empty-state">
+            <svg class="empty-icon" width="48" height="48" aria-hidden="true" focusable="false"><use href="#icon-grid"/></svg>
+            <p>No dashboard data is available.</p>
         </div>
-    </c:if>
-</div>
+    </c:when>
+    <c:otherwise>
+        <div class="kpi-grid">
+            <div class="kpi-card kpi-blue">
+                <div class="kpi-icon">
+                    <svg class="icon" width="24" height="24" aria-hidden="true" focusable="false"><use href="#icon-book-open"/></svg>
+                </div>
+                <div class="kpi-body">
+                    <div class="kpi-value"><c:out value="${dashboardStats.totalBooks}" /></div>
+                    <div class="kpi-label">Total books</div>
+                </div>
+            </div>
 
-<div class="table-wrap">
-    <table>
-        <thead>
-            <tr>
-                <th>Metric</th>
-                <th>Value</th>
-                <th>Description</th>
-            </tr>
-        </thead>
-        <tbody>
-            <c:if test="${empty dashboardStats}">
-                <tr>
-                    <td colspan="3" class="empty-state">No dashboard data is available.</td>
-                </tr>
-            </c:if>
-            <c:if test="${not empty dashboardStats}">
-                <tr>
-                    <td><strong>Total books</strong></td>
-                    <td><c:out value="${dashboardStats.totalBooks}" /></td>
-                    <td>Number of book titles in the catalog</td>
-                </tr>
-                <tr>
-                    <td><strong>Total members</strong></td>
-                    <td><c:out value="${dashboardStats.totalMembers}" /></td>
-                    <td>Number of registered members</td>
-                </tr>
-                <tr>
-                    <td><strong>Total copies</strong></td>
-                    <td><c:out value="${dashboardStats.totalCopies}" /></td>
-                    <td>Number of physical book copies</td>
-                </tr>
-                <tr>
-                    <td><strong>Active loans</strong></td>
-                    <td><c:out value="${dashboardStats.activeLoans}" /></td>
-                    <td>Loans that have not been returned</td>
-                </tr>
-                <tr>
-                    <td><strong>Overdue loans</strong></td>
-                    <td class="<c:if test="${dashboardStats.overdueLoans gt 0}">text-danger</c:if>"><strong><c:out value="${dashboardStats.overdueLoans}" /></strong></td>
-                    <td>Active loans whose due date is before today</td>
-                </tr>
-                <tr>
-                    <td><strong>Available copies</strong></td>
-                    <td><c:out value="${dashboardStats.availableCopies}" /></td>
-                    <td>Copies whose status is AVAILABLE</td>
-                </tr>
-            </c:if>
-        </tbody>
-    </table>
-</div>
+            <div class="kpi-card kpi-blue">
+                <div class="kpi-icon">
+                    <svg class="icon" width="24" height="24" aria-hidden="true" focusable="false"><use href="#icon-users"/></svg>
+                </div>
+                <div class="kpi-body">
+                    <div class="kpi-value"><c:out value="${dashboardStats.totalMembers}" /></div>
+                    <div class="kpi-label">Total members</div>
+                </div>
+            </div>
 
-<div class="mt-2">
-    <a href="<c:url value='/books' />" class="btn btn-primary">Manage books</a>
-    <a href="<c:url value='/members' />" class="btn btn-secondary">Manage members</a>
-    <a href="<c:url value='/loans/borrow' />" class="btn btn-primary">Borrow a book</a>
-</div>
+            <div class="kpi-card kpi-blue">
+                <div class="kpi-icon">
+                    <svg class="icon" width="24" height="24" aria-hidden="true" focusable="false"><use href="#icon-layers"/></svg>
+                </div>
+                <div class="kpi-body">
+                    <div class="kpi-value"><c:out value="${dashboardStats.totalCopies}" /></div>
+                    <div class="kpi-label">Total copies</div>
+                </div>
+            </div>
+
+            <div class="kpi-card kpi-warning">
+                <div class="kpi-icon">
+                    <svg class="icon" width="24" height="24" aria-hidden="true" focusable="false"><use href="#icon-bookmark"/></svg>
+                </div>
+                <div class="kpi-body">
+                    <div class="kpi-value"><c:out value="${dashboardStats.activeLoans}" /></div>
+                    <div class="kpi-label">Active loans</div>
+                </div>
+            </div>
+
+            <div class="kpi-card ${dashboardStats.overdueLoans gt 0 ? 'kpi-danger' : 'kpi-warning'}">
+                <div class="kpi-icon">
+                    <svg class="icon" width="24" height="24" aria-hidden="true" focusable="false"><use href="#icon-alert-triangle"/></svg>
+                </div>
+                <div class="kpi-body">
+                    <div class="kpi-value"><c:out value="${dashboardStats.overdueLoans}" /></div>
+                    <div class="kpi-label">Overdue loans</div>
+                </div>
+            </div>
+
+            <div class="kpi-card kpi-success">
+                <div class="kpi-icon">
+                    <svg class="icon" width="24" height="24" aria-hidden="true" focusable="false"><use href="#icon-check-circle"/></svg>
+                </div>
+                <div class="kpi-body">
+                    <div class="kpi-value"><c:out value="${dashboardStats.availableCopies}" /></div>
+                    <div class="kpi-label">Available copies</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="quick-actions">
+            <a href="<c:url value='/loans/borrow' />" class="btn btn-primary">
+                <svg class="icon" width="16" height="16" aria-hidden="true" focusable="false"><use href="#icon-book"/></svg>
+                Borrow a book
+            </a>
+            <a href="<c:url value='/books/new' />" class="btn btn-secondary">
+                <svg class="icon" width="16" height="16" aria-hidden="true" focusable="false"><use href="#icon-plus"/></svg>
+                Add book
+            </a>
+        </div>
+    </c:otherwise>
+</c:choose>
 
 <c:import url="/WEB-INF/views/common/foot.jsp" />

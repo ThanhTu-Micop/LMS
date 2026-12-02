@@ -6,17 +6,17 @@
     <c:param name="currentPage" value="errors" />
 </c:import>
 
-<h1 class="page-title">403 &mdash; Access denied</h1>
-<p class="page-subtitle mt-2">The request was blocked because it did not include a valid security token. Reload the page and try again.</p>
+<div class="error-card">
+    <svg class="error-illustration error-illustration-danger" width="96" height="96" aria-hidden="true" focusable="false"><use href="#icon-shield-x"/></svg>
+    <h1 class="page-title">403 &mdash; Access denied</h1>
+    <p class="page-subtitle">The request was blocked because it did not include a valid security token. Reload the page and try again.</p>
 
-<c:if test="${not empty globalError}">
-    <div class="flash flash-error" role="alert" aria-live="polite">
-        <c:out value="${globalError}" />
+    <div class="actions">
+        <a href="<c:url value='/dashboard' />" class="btn btn-primary">
+            <svg class="icon" width="16" height="16" aria-hidden="true" focusable="false"><use href="#icon-arrow-left"/></svg>
+            Back to dashboard
+        </a>
     </div>
-</c:if>
-
-<div class="mt-2">
-    <a href="<c:url value='/dashboard' />" class="btn btn-primary">Back to dashboard</a>
 </div>
 
 <c:import url="/WEB-INF/views/common/foot.jsp" />

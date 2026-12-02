@@ -1,5 +1,7 @@
 <%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<fmt:setLocale value="en" />
 
 <c:import url="/WEB-INF/views/common/head.jsp">
     <c:param name="pageTitle" value="Return a book" />
@@ -11,7 +13,14 @@
 
 <div class="form-card">
     <c:if test="${empty activeLoans}">
-        <div class="empty-state">There are no active loans to return.</div>
+        <div class="empty-state">
+            <svg class="empty-icon" width="48" height="48" aria-hidden="true" focusable="false"><use href="#icon-check-circle"/></svg>
+            <p>There are no active loans to return.</p>
+            <a href="<c:url value='/loans/borrow' />" class="btn btn-sm btn-primary">
+                <svg class="icon" width="14" height="14" aria-hidden="true" focusable="false"><use href="#icon-book"/></svg>
+                Borrow a book
+            </a>
+        </div>
     </c:if>
     <c:if test="${not empty activeLoans}">
         <form accept-charset="UTF-8" method="post" action="<c:url value='/loans/return' />" data-guard>
@@ -19,15 +28,16 @@
 
             <div class="form-group">
                 <label class="form-label" for="loanId">Active loan <span class="text-danger">*</span></label>
-                <select id="loanId" name="loanId" class="form-select" required>
+                <select id="loanId" name="loanId" class="form-select" required
+                        <c:if test="${not empty fieldErrors.loanId}">aria-invalid="true" aria-describedby="loanId-error"</c:if>>
                     <option value="">-- Select an active loan --</option>
                     <c:forEach var="l" items="${activeLoans}">
                         <option value="${l.loanId}">
-                            <c:out value="${l.bookTitle}" /> &mdash; <c:out value="${l.memberName}" /> &mdash; copy <c:out value="${l.copyCode}" /> &mdash; due <c:out value="${l.dueDate}" /><c:if test="${l.overdue}"> (overdue)</c:if>
+                            <c:out value="${l.bookTitle}" /> &mdash; <c:out value="${l.memberName}" /> &mdash; copy <c:out value="${l.copyCode}" /> &mdash; due <c:if test="${not empty l.dueDate}"><fmt:formatNumber value="${l.dueDate.dayOfMonth}" pattern="00" />/<fmt:formatNumber value="${l.dueDate.monthValue}" pattern="00" />/<c:out value="${l.dueDate.year}" /></c:if><c:if test="${l.overdue}"> (overdue)</c:if>
                         </option>
                     </c:forEach>
                 </select>
-                <c:if test="${not empty fieldErrors.loanId}"><p class="field-error" role="alert"><c:out value="${fieldErrors.loanId}" /></p></c:if>
+                <c:if test="${not empty fieldErrors.loanId}"><p class="field-error" id="loanId-error" role="alert"><c:out value="${fieldErrors.loanId}" /></p></c:if>
             </div>
 
             <div class="form-group">
@@ -35,13 +45,20 @@
                 <input type="date" id="returnDate" name="returnDate"
                        class="form-control <c:if test='${not empty fieldErrors.returnDate}'>error</c:if>"
                        value="<c:out value='${returnDate}' default='' />"
-                       max="<c:out value='${today}' default='' />" required>
-                <c:if test="${not empty fieldErrors.returnDate}"><p class="field-error" role="alert"><c:out value="${fieldErrors.returnDate}" /></p></c:if>
+                       max="<c:out value='${today}' default='' />" required
+                       <c:if test="${not empty fieldErrors.returnDate}">aria-invalid="true" aria-describedby="returnDate-error"</c:if>>
+                <c:if test="${not empty fieldErrors.returnDate}"><p class="field-error" id="returnDate-error" role="alert"><c:out value="${fieldErrors.returnDate}" /></p></c:if>
             </div>
 
             <div class="form-actions">
-                <button type="submit" class="btn btn-primary">Return book</button>
-                <a href="<c:url value='/dashboard' />" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary">
+                    <svg class="icon" width="16" height="16" aria-hidden="true" focusable="false"><use href="#icon-check-circle"/></svg>
+                    Return book
+                </button>
+                <a href="<c:url value='/dashboard' />" class="btn btn-secondary">
+                    <svg class="icon" width="16" height="16" aria-hidden="true" focusable="false"><use href="#icon-x"/></svg>
+                    Cancel
+                </a>
             </div>
         </form>
     </c:if>

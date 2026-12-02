@@ -12,25 +12,37 @@
 <p class="page-subtitle mt-2">Search, add, and edit library members.</p>
 
 <div class="toolbar mb-2">
-    <a href="<c:url value='/members/new' />" class="btn btn-primary">+ Add member</a>
+    <a href="<c:url value='/members/new' />" class="btn btn-primary">
+        <svg class="icon" width="16" height="16" aria-hidden="true" focusable="false"><use href="#icon-plus"/></svg>
+        Add member
+    </a>
 </div>
 
 <div class="table-wrap">
     <form accept-charset="UTF-8" method="get" action="<c:url value='/members' />" style="margin:0;">
         <div class="filter-bar">
-            <input type="text" name="keyword" class="form-control" placeholder="Search by code or full name"
-                   value="<c:out value='${criteria.keyword}' default='' />" style="min-width:260px;">
-            <select name="status" class="form-select" style="min-width:160px;">
+            <label class="visually-hidden" for="memberKeyword">Search members</label>
+            <input type="text" id="memberKeyword" name="keyword" class="form-control" placeholder="Search by code or full name"
+                   value="<c:out value='${criteria.keyword}' default='' />">
+            <label class="visually-hidden" for="memberStatus">Status</label>
+            <select id="memberStatus" name="status" class="form-select">
                 <option value="">All statuses</option>
                 <option value="ACTIVE" <c:if test="${criteria.status == 'ACTIVE'}">selected</c:if>>Active</option>
                 <option value="INACTIVE" <c:if test="${criteria.status == 'INACTIVE'}">selected</c:if>>Inactive</option>
             </select>
-            <button type="submit" class="btn btn-primary">Search</button>
-            <a href="<c:url value='/members' />" class="btn btn-secondary">Clear filters</a>
+            <button type="submit" class="btn btn-primary">
+                <svg class="icon" width="16" height="16" aria-hidden="true" focusable="false"><use href="#icon-search"/></svg>
+                Search
+            </button>
+            <a href="<c:url value='/members' />" class="btn btn-secondary">
+                <svg class="icon" width="16" height="16" aria-hidden="true" focusable="false"><use href="#icon-x"/></svg>
+                Clear filters
+            </a>
         </div>
     </form>
 
-    <table>
+    <table class="data-table">
+        <caption class="visually-hidden">Library members with code, name, email, status, active loans, and actions</caption>
         <thead>
             <tr>
                 <th>Member code</th>
@@ -44,22 +56,35 @@
         <tbody>
             <c:if test="${empty memberPage.content}">
                 <tr>
-                    <td colspan="6" class="empty-state">No matching members were found.</td>
+                    <td colspan="6" class="empty-state">
+                        <svg class="empty-icon" width="48" height="48" aria-hidden="true" focusable="false"><use href="#icon-users"/></svg>
+                        <p>No matching members were found.</p>
+                        <a href="<c:url value='/members/new' />" class="btn btn-sm btn-primary">
+                            <svg class="icon" width="14" height="14" aria-hidden="true" focusable="false"><use href="#icon-plus"/></svg>
+                            Add member
+                        </a>
+                    </td>
                 </tr>
             </c:if>
             <c:forEach var="m" items="${memberPage.content}">
                 <tr>
-                    <td><c:out value="${m.memberCode}" /></td>
-                    <td><c:out value="${m.fullName}" /></td>
+                    <td class="mono"><c:out value="${m.memberCode}" /></td>
+                    <td class="cell-title"><c:out value="${m.fullName}" /></td>
                     <td><c:out value="${m.email}" default="—" /></td>
                     <td><span class="status-badge status-${fn:toLowerCase(m.status)}"><c:out value="${m.status}" /></span></td>
                     <td><c:out value="${m.activeLoanCount}" /></td>
                     <td class="actions-cell">
-                        <a href="<c:url value='/members/edit' />?id=<c:out value='${m.memberId}' />" class="btn btn-sm btn-secondary">Edit</a>
+                        <a href="<c:url value='/members/edit' />?id=<c:out value='${m.memberId}' />" class="btn btn-sm btn-secondary">
+                            <svg class="icon" width="14" height="14" aria-hidden="true" focusable="false"><use href="#icon-pencil"/></svg>
+                            Edit
+                        </a>
                         <c:url var="historyUrl" value="/loans/history">
                             <c:param name="memberId" value="${m.memberId}" />
                         </c:url>
-                        <a href="${historyUrl}" class="btn btn-sm btn-secondary">History</a>
+                        <a href="${historyUrl}" class="btn btn-sm btn-secondary">
+                            <svg class="icon" width="14" height="14" aria-hidden="true" focusable="false"><use href="#icon-history"/></svg>
+                            History
+                        </a>
                     </td>
                 </tr>
             </c:forEach>

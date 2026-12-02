@@ -12,10 +12,13 @@
         </c:url>
     </c:otherwise>
 </c:choose>
+<c:url var="membersUrl" value="/members" />
+<c:set var="crumbLabel" value="${isCreate ? 'Add member' : 'Edit member'}" />
 
 <c:import url="/WEB-INF/views/common/head.jsp">
     <c:param name="pageTitle" value="${isCreate ? 'Add member' : 'Edit member'}" />
     <c:param name="currentPage" value="members" />
+    <c:param name="breadcrumb" value='<a href="${membersUrl}">Members</a> <span class="sep">&rsaquo;</span> <span>${crumbLabel}</span>' />
 </c:import>
 
 <h1 class="page-title">${isCreate ? 'Add a new member' : 'Edit member'}</h1>
@@ -29,38 +32,48 @@
             <label class="form-label" for="memberCode">Member code <span class="text-danger">*</span></label>
             <input type="text" id="memberCode" name="memberCode"
                    class="form-control <c:if test='${not empty fieldErrors.memberCode}'>error</c:if>"
-                   value="<c:out value='${member.memberCode}' default='' />" maxlength="50" required>
-            <c:if test="${not empty fieldErrors.memberCode}"><p class="field-error" role="alert"><c:out value="${fieldErrors.memberCode}" /></p></c:if>
+                   value="<c:out value='${member.memberCode}' default='' />" maxlength="50" required
+                   <c:if test="${not empty fieldErrors.memberCode}">aria-invalid="true" aria-describedby="memberCode-error"</c:if>>
+            <c:if test="${not empty fieldErrors.memberCode}"><p class="field-error" id="memberCode-error" role="alert"><c:out value="${fieldErrors.memberCode}" /></p></c:if>
         </div>
 
         <div class="form-group">
             <label class="form-label" for="fullName">Full name <span class="text-danger">*</span></label>
             <input type="text" id="fullName" name="fullName"
                    class="form-control <c:if test='${not empty fieldErrors.fullName}'>error</c:if>"
-                   value="<c:out value='${member.fullName}' default='' />" maxlength="255" required>
-            <c:if test="${not empty fieldErrors.fullName}"><p class="field-error" role="alert"><c:out value="${fieldErrors.fullName}" /></p></c:if>
+                   value="<c:out value='${member.fullName}' default='' />" maxlength="255" required
+                   <c:if test="${not empty fieldErrors.fullName}">aria-invalid="true" aria-describedby="fullName-error"</c:if>>
+            <c:if test="${not empty fieldErrors.fullName}"><p class="field-error" id="fullName-error" role="alert"><c:out value="${fieldErrors.fullName}" /></p></c:if>
         </div>
 
         <div class="form-group">
             <label class="form-label" for="email">Email</label>
             <input type="email" id="email" name="email"
                    class="form-control <c:if test='${not empty fieldErrors.email}'>error</c:if>"
-                   value="<c:out value='${member.email}' default='' />" maxlength="255">
-            <c:if test="${not empty fieldErrors.email}"><p class="field-error" role="alert"><c:out value="${fieldErrors.email}" /></p></c:if>
+                   value="<c:out value='${member.email}' default='' />" maxlength="255"
+                   <c:if test="${not empty fieldErrors.email}">aria-invalid="true" aria-describedby="email-error"</c:if>>
+            <c:if test="${not empty fieldErrors.email}"><p class="field-error" id="email-error" role="alert"><c:out value="${fieldErrors.email}" /></p></c:if>
         </div>
 
         <div class="form-group">
             <label class="form-label" for="status">Status <span class="text-danger">*</span></label>
-            <select id="status" name="status" class="form-select" required>
+            <select id="status" name="status" class="form-select" required
+                    <c:if test="${not empty fieldErrors.status}">aria-invalid="true" aria-describedby="status-error"</c:if>>
                 <option value="ACTIVE" <c:if test="${member.status == 'ACTIVE'}">selected</c:if>>Active</option>
                 <option value="INACTIVE" <c:if test="${member.status == 'INACTIVE'}">selected</c:if>>Inactive</option>
             </select>
-            <c:if test="${not empty fieldErrors.status}"><p class="field-error" role="alert"><c:out value="${fieldErrors.status}" /></p></c:if>
+            <c:if test="${not empty fieldErrors.status}"><p class="field-error" id="status-error" role="alert"><c:out value="${fieldErrors.status}" /></p></c:if>
         </div>
 
         <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Save</button>
-            <a href="<c:url value='/members' />" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">
+                <svg class="icon" width="16" height="16" aria-hidden="true" focusable="false"><use href="#icon-check"/></svg>
+                Save
+            </button>
+            <a href="<c:url value='/members' />" class="btn btn-secondary">
+                <svg class="icon" width="16" height="16" aria-hidden="true" focusable="false"><use href="#icon-x"/></svg>
+                Cancel
+            </a>
         </div>
     </form>
 </div>
