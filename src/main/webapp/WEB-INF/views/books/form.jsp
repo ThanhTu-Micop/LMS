@@ -34,6 +34,7 @@
                    class="form-control <c:if test='${not empty fieldErrors.isbn}'>error</c:if>"
                    value="<c:out value='${book.isbn}' default='' />"
                    minlength="13" maxlength="20" pattern=".{13,20}" required
+                   autocomplete="off" spellcheck="false"
                    <c:if test="${not empty fieldErrors.isbn}">aria-invalid="true" aria-describedby="isbn-error"</c:if>>
             <c:if test="${not empty fieldErrors.isbn}"><p class="field-error" id="isbn-error" role="alert"><c:out value="${fieldErrors.isbn}" /></p></c:if>
         </div>
@@ -43,6 +44,7 @@
             <input type="text" id="title" name="title"
                    class="form-control <c:if test='${not empty fieldErrors.title}'>error</c:if>"
                    value="<c:out value='${book.title}' default='' />" maxlength="255" required
+                   autocomplete="off"
                    <c:if test="${not empty fieldErrors.title}">aria-invalid="true" aria-describedby="title-error"</c:if>>
             <c:if test="${not empty fieldErrors.title}"><p class="field-error" id="title-error" role="alert"><c:out value="${fieldErrors.title}" /></p></c:if>
         </div>
@@ -76,6 +78,7 @@
             <input type="number" id="publicationYear" name="publicationYear"
                    class="form-control <c:if test='${not empty fieldErrors.publicationYear}'>error</c:if>"
                    value="<c:out value='${book.publicationYear}' default='' />" min="1000" max="2100"
+                   inputmode="numeric"
                    <c:if test="${not empty fieldErrors.publicationYear}">aria-invalid="true" aria-describedby="publicationYear-error"</c:if>>
             <c:if test="${not empty fieldErrors.publicationYear}"><p class="field-error" id="publicationYear-error" role="alert"><c:out value="${fieldErrors.publicationYear}" /></p></c:if>
         </div>
@@ -100,7 +103,8 @@
                 <label class="form-label" for="initialCopyCount">Initial copies</label>
                 <input type="number" id="initialCopyCount" name="initialCopyCount"
                        class="form-control <c:if test='${not empty fieldErrors.initialCopyCount}'>error</c:if>"
-                       value="<c:out value='${initialCopyCount}' default='0' />" min="0"
+                       value="<c:out value='${initialCopyCount}' default='0' />" min="0" max="100"
+                       inputmode="numeric"
                        <c:if test="${not empty fieldErrors.initialCopyCount}">aria-invalid="true" aria-describedby="initialCopyCount-error"</c:if>>
                 <p class="text-muted">The service creates this many copies with the AVAILABLE status.</p>
                 <c:if test="${not empty fieldErrors.initialCopyCount}"><p class="field-error" id="initialCopyCount-error" role="alert"><c:out value="${fieldErrors.initialCopyCount}" /></p></c:if>

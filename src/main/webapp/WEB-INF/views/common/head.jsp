@@ -16,6 +16,7 @@
     </c:if>
 </head>
 <body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
 <%-- Inline SVG sprite: every icon is self-contained, no external requests. --%>
 <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
     <symbol id="icon-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol>

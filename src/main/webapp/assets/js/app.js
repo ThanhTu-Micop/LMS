@@ -16,6 +16,74 @@
         });
     }
 
+    // Browsers can restore a page with submit buttons still disabled.
+    function initSubmitReenable() {
+        window.addEventListener('pageshow', function () {
+            document.querySelectorAll('form[data-guard] button[type="submit"]').forEach(function (btn) {
+                btn.disabled = false;
+            });
+        });
+    }
+
+    // Trim text fields on blur; server-side validation remains authoritative.
+    function initTrimInputs() {
+        document.querySelectorAll('input[type="text"], input[type="email"], textarea').forEach(function (field) {
+            field.addEventListener('blur', function () {
+                var trimmed = field.value.trim();
+                if (field.value !== trimmed) {
+                    field.value = trimmed;
+                }
+            });
+        });
+    }
+
+    // Reflect native constraint validation in aria-invalid for assistive technology.
+    function initClientValidation() {
+        document.querySelectorAll('form[data-guard]').forEach(function (form) {
+            form.addEventListener('invalid', function (event) {
+                event.target.setAttribute('aria-invalid', 'true');
+            }, true);
+            form.addEventListener('input', function (event) {
+                var field = event.target;
+                if (field.willValidate && field.validity.valid) {
+                    field.removeAttribute('aria-invalid');
+                }
+            });
+        });
+    }
+
+    // Cross-field validation for the loan-history date range.
+    function initDateRangeValidation() {
+        var fromDate = document.getElementById('historyFrom');
+        var toDate = document.getElementById('historyTo');
+        if (!fromDate || !toDate) {
+            return;
+        }
+
+        function validateRange() {
+            toDate.setCustomValidity('');
+            if (fromDate.value && toDate.value && fromDate.value > toDate.value) {
+                toDate.setCustomValidity('To date must be on or after the from date.');
+            }
+        }
+
+        fromDate.addEventListener('change', validateRange);
+        toDate.addEventListener('change', validateRange);
+        validateRange();
+    }
+
+    // Move focus to the first server-side error for keyboard and screen-reader users.
+    function initErrorFocus() {
+        var firstError = document.querySelector('.flash-error, [aria-invalid="true"]');
+        if (!firstError) {
+            return;
+        }
+        if (!firstError.hasAttribute('tabindex')) {
+            firstError.setAttribute('tabindex', '-1');
+        }
+        firstError.focus();
+    }
+
     function pad2(value) {
         return value < 10 ? '0' + value : String(value);
     }
@@ -136,9 +204,14 @@
 
     document.addEventListener('DOMContentLoaded', function () {
         initFormGuard();
+        initSubmitReenable();
+        initTrimInputs();
+        initClientValidation();
         initBorrowDueDate();
+        initDateRangeValidation();
         initFlashDates();
         initConfirmLinks();
+        initErrorFocus();
         initNavToggle();
     });
 })();

@@ -5,7 +5,7 @@
 
 BEGIN;
 
-TRUNCATE book_authors, loans, book_copies, books, authors, publishers, categories, members RESTART IDENTITY CASCADE;
+TRUNCATE book_authors, loans, book_copies, books, authors, publishers, categories, members, loan_audit RESTART IDENTITY CASCADE;
 
 -- Publishers (ids 1-3).
 INSERT INTO publishers (name) VALUES

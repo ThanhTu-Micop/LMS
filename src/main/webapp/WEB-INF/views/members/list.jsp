@@ -23,7 +23,7 @@
         <div class="filter-bar">
             <label class="visually-hidden" for="memberKeyword">Search members</label>
             <input type="text" id="memberKeyword" name="keyword" class="form-control" placeholder="Search by code or full name"
-                   value="<c:out value='${criteria.keyword}' default='' />">
+                   value="<c:out value='${criteria.keyword}' default='' />" maxlength="255" autocomplete="off">
             <label class="visually-hidden" for="memberStatus">Status</label>
             <select id="memberStatus" name="status" class="form-select">
                 <option value="">All statuses</option>

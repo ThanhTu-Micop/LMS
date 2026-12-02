@@ -22,7 +22,7 @@
         <div class="filter-bar">
             <label class="visually-hidden" for="bookKeyword">Search books</label>
             <input type="text" id="bookKeyword" name="keyword" class="form-control" placeholder="Search by ISBN or title"
-                   value="<c:out value='${criteria.keyword}' default='' />">
+                   value="<c:out value='${criteria.keyword}' default='' />" maxlength="255" autocomplete="off">
             <label class="visually-hidden" for="bookPublisher">Publisher</label>
             <select id="bookPublisher" name="publisherId" class="form-select">
                 <option value="">All publishers</option>
@@ -39,7 +39,7 @@
             </select>
             <label class="visually-hidden" for="bookAuthor">Author name</label>
             <input type="text" id="bookAuthor" name="authorName" class="form-control" placeholder="Author name"
-                   value="<c:out value='${criteria.authorName}' default='' />">
+                   value="<c:out value='${criteria.authorName}' default='' />" maxlength="255" autocomplete="off">
             <label class="form-checkbox" style="margin:0;">
                 <input type="checkbox" name="availableOnly" value="true" <c:if test="${criteria.availableOnly}">checked</c:if>> Available copies only
             </label>

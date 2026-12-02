@@ -89,6 +89,24 @@ svg {
     outline-offset: 2px;
 }
 
+/* Keyboard users can bypass the navigation and jump straight to the page content. */
+.skip-link {
+    position: absolute;
+    top: -4rem;
+    left: 1rem;
+    z-index: 1000;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    color: var(--color-primary);
+    box-shadow: var(--shadow);
+}
+
+.skip-link:focus {
+    top: 1rem;
+}
+
 /* Layout */
 .app {
     display: flex;
@@ -273,6 +291,12 @@ svg {
 }
 
 input.error, select.error, textarea.error {
+    border-color: var(--color-danger);
+}
+
+/* Native validation feedback after the user has interacted with the field. */
+.form-control:user-invalid,
+.form-select:user-invalid {
     border-color: var(--color-danger);
 }
 
@@ -1151,6 +1175,18 @@ tbody tr.row-warning td:first-child {
     select.error,
     textarea.error {
         border-color: var(--color-danger);
+    }
+}
+
+/* Respect the operating system's reduced-motion preference. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
     }
 }
 

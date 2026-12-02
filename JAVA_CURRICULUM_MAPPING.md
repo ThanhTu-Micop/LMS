@@ -5,7 +5,7 @@
 | Thông tin | Giá trị |
 |---|---|
 | Repository | `ThanhTu-Micop/LMS` |
-| Commit audit | `39f589f` |
+| Commit audit | `22543a8` (audit gốc); defense bổ sung ở commit kế tiếp |
 | Ngày audit | 2026-12-02 |
 | Phạm vi | `pom.xml`, `src/main/java`, `src/main/webapp`, `src/main/resources/db` |
 | Cách kiểm tra | Đọc trực tiếp source, đối chiếu khai báo class/method, thống kê bằng `Select-String` |
@@ -30,8 +30,8 @@
 | 5 | Inheritance, Package, Interface | Đáp ứng | `BaseServlet`, 13 servlet con, 9 DAO interface, 4 service interface |
 | 6 | Exception Handling, Enumerations, IO-Files | Đáp ứng | 5 lớp exception, 3 enum, `try/catch/finally`, `FileReader` |
 | 7 | Generic, ArrayList, Lambda Expression | Một phần | `Page<T>`, `ArrayList`; không có lambda/stream |
-| 8 | GUI | Đáp ứng dạng Web | 17 JSP, 8 form, 5 bảng, JavaScript thuần, CSS responsive |
-| 9 | JDBC | Đáp ứng | 9 JDBC DAO, `PreparedStatement`, `ResultSet`, transaction, `FOR UPDATE` |
+| 8 | GUI | Đáp ứng dạng Web | 17 JSP, 8 form, 5 bảng, JavaScript thuần, CSS responsive, skip link/ARIA |
+| 9 | JDBC | Đáp ứng | 9 JDBC DAO, `PreparedStatement`, `ResultSet`, transaction, `FOR UPDATE`, CHECK/FK, audit trigger, index |
 
 ---
 
@@ -785,15 +785,17 @@ Trả lời: Thông tin generic bị xóa khi biên dịch; kiểm tra kiểu ch
 
 | Kiến thức | Thành phần trong LMS | Vị trí |
 |---|---|---|
-| GUI | Giao diện web quản lý thư viện | `src/main/webapp` |
+| GUI | Giao diện web quản lý thư viện, render phía server | `src/main/webapp` |
 | Form input | Form sách, thành viên, mượn/trả | 8 form JSP |
 | Button | Thêm, sửa, xóa, mượn, trả, tìm kiếm | JSP |
 | Table | Danh sách sách, thành viên, lịch sử, quá hạn | 5 bảng JSP |
-| Event/Interaction | JavaScript thuần | `assets/js/app.js` |
-| Validation | HTML5 + server-side validation | JSP, Service |
-| Navigation | Header, breadcrumb, menu | `common/head.jsp` |
+| Event/Interaction | JavaScript thuần, không framework | `assets/js/app.js` |
+| Validation | HTML5 constraint + JS hỗ trợ + server-side validation | JSP, `app.js`, Service |
+| Accessibility | Skip link, label, ARIA, focus lỗi đầu tiên, reduced motion | `head.jsp`, `app.js`, `app.css` |
+| An toàn form/hiển thị | CSRF token, `<c:out>` escape, không render HTML người dùng | form JSP, list JSP |
+| Navigation | Header, breadcrumb, menu, mobile toggle | `common/head.jsp` |
 | Display | JSP + JSTL + EL | 17 JSP |
-| Responsive | CSS media queries | `assets/css/app.css` |
+| Responsive | CSS media queries, dark mode, print | `assets/css/app.css` |
 | Java Swing/JavaFX | Không có import `javax.swing`, `java.awt`, `javafx` | Không có |
 
 ### 8.2 Mã minh chứng
@@ -814,7 +816,7 @@ Bảng và JSTL, `books/list.jsp:57-58` và `84`:
 <c:forEach var="b" items="${bookPage.content}">
 ```
 
-JavaScript event, `assets/js/app.js:8-17`:
+JavaScript event và submit guard, `assets/js/app.js:8-17`:
 
 ```js
 function initFormGuard() {
@@ -829,23 +831,86 @@ function initFormGuard() {
 }
 ```
 
-CSS responsive, `assets/css/app.css:882-915`:
+Validation phía client, `books/form.jsp:33-38` và `assets/js/app.js:41-53`:
+
+```jsp
+<input type="text" id="isbn" name="isbn"
+       minlength="13" maxlength="20" pattern=".{13,20}" required
+       autocomplete="off" spellcheck="false"
+       <c:if test="${not empty fieldErrors.isbn}">aria-invalid="true" aria-describedby="isbn-error"</c:if>>
+```
+
+```js
+form.addEventListener('invalid', function (event) {
+    event.target.setAttribute('aria-invalid', 'true');
+}, true);
+form.addEventListener('input', function (event) {
+    var field = event.target;
+    if (field.willValidate && field.validity.valid) {
+        field.removeAttribute('aria-invalid');
+    }
+});
+```
+
+Kiểm tra chéo ngày mượn/ngày trả, `assets/js/app.js:56-73`:
+
+```js
+if (fromDate.value && toDate.value && fromDate.value > toDate.value) {
+    toDate.setCustomValidity('To date must be on or after the from date.');
+}
+```
+
+Accessibility, `common/head.jsp:19,77` và `assets/js/app.js:76-85`:
+
+```jsp
+<a class="skip-link" href="#main-content">Skip to main content</a>
+...
+<main class="app-main" id="main-content">
+```
+
+```js
+var firstError = document.querySelector('.flash-error, [aria-invalid="true"]');
+if (firstError) {
+    firstError.setAttribute('tabindex', '-1');
+    firstError.focus();
+}
+```
+
+CSS responsive, `assets/css/app.css:900, 906, 920, 939`:
 
 ```css
-@media (max-width: 1024px) {
-    .kpi-grid { ... }
-}
+@media (min-width: 768px) { ... }
+@media (max-width: 1024px) { ... }
 @media (max-width: 900px) { ... }
 @media (max-width: 768px) { ... }
 ```
 
+CSS accessibility, `assets/css/app.css:93-108` và `1182-1191`:
+
+```css
+.skip-link { ... }
+.skip-link:focus { top: 1rem; }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+```
+
 ### 8.3 Giải thích
 
-- GUI là web GUI: HTML/JSP render phía server, CSS trình bày, JavaScript xử lý tương tác.
+- GUI là web GUI server-rendered: JSP/JSTL/EL tạo HTML, CSS trình bày, JavaScript thuần xử lý tương tác; không phải desktop app.
 - 17 JSP gồm dashboard, sách, thành viên, mượn/trả, lịch sử, quá hạn và các trang lỗi.
 - `web.xml` khai báo 13 servlet mapping cho các màn hình.
-- 5 form POST chính (sách, thành viên, mượn, trả, xóa) có `data-guard` để chống submit lặp và có CSRF hidden field; 3 form GET còn lại dùng để tìm kiếm/lọc.
-- Validation có hai lớp: HTML5 (`required`, `minlength`, `max`) và server-side trong Service.
+- 5 form POST chính (sách, thành viên, mượn, trả, xóa) có `data-guard` để chống submit lặp, có CSRF hidden field và dùng `<c:out>` để escape dữ liệu; 3 form GET còn lại dùng để tìm kiếm/lọc.
+- Validation phía ứng dụng có 3 lớp: HTML5 (`required`, `minlength`, `max`, `pattern`, `type=email`) → JS hỗ trợ (trim, `aria-invalid`, kiểm tra khoảng ngày) → Service kiểm tra lại. JS chỉ là UX, không phải security boundary; request vẫn có thể bỏ qua JS. Database CHECK là lớp cuối ở Chương 9.
+- CSS `:user-invalid` tô viền đỏ sau khi người dùng đã tương tác với field, bổ sung cho class `error` do server render.
+- `initialCopyCount` giới hạn 0–100 ở HTML (`min`/`max`) và Service (`MAX_INITIAL_COPIES`), nên giới hạn client có kiểm tra server tương ứng.
+- `initSubmitReenable` bật lại nút submit khi trình duyệt khôi phục trang từ back/forward cache, tránh nút bị kẹt disabled.
+- Accessibility: skip link tới `#main-content`, label cho input, `aria-invalid`/`aria-describedby` khi lỗi, `role="alert"` cho thông báo, focus vào lỗi đầu tiên, `prefers-reduced-motion`, nav toggle có `aria-expanded`/`aria-controls` và đóng bằng Escape. Chưa có audit WCAG/Lighthouse đầy đủ.
+- `autocomplete="off"`/`spellcheck="false"` cho ISBN và mã thành viên; `autocomplete="name"`/`"email"` cho thông tin cá nhân; ô tìm kiếm có `maxlength="255"`.
 - Không có Swing/JavaFX. Nếu môn học yêu cầu desktop GUI, chương này chưa đáp ứng.
 
 ### 8.4 Câu hỏi giảng viên có thể hỏi
@@ -856,11 +921,27 @@ Trả lời: Web GUI dùng JSP/JSTL/EL, HTML, CSS và JavaScript thuần, chạy
 
 **Hỏi: Event handling ở đâu?**
 
-Trả lời: `assets/js/app.js` xử lý submit guard, due-date preview, flash date formatting, confirm delete và mobile navigation.
+Trả lời: `assets/js/app.js` xử lý submit guard, bật lại nút sau khi back/forward, trim input, đồng bộ `aria-invalid`, kiểm tra khoảng ngày, due-date preview, flash date formatting, confirm delete, focus lỗi đầu tiên và mobile navigation.
 
 **Hỏi: Validation nằm ở đâu?**
 
-Trả lời: Form có HTML5 validation; server kiểm tra lại trong Service và trả `fieldErrors`/`globalErrors` cho JSP.
+Trả lời: Form có HTML5 validation; server kiểm tra lại trong Service và trả `fieldErrors`/`globalErrors` cho JSP. Database có CHECK constraint làm lớp cuối.
+
+**Hỏi: Validation phía client có thay thế server không?**
+
+Trả lời: Không. HTML5/JS chỉ giúp phản hồi nhanh và cải thiện accessibility; người dùng có thể tắt JS hoặc gửi request trực tiếp, nên Service vẫn là nơi quyết định và database vẫn kiểm tra lại.
+
+**Hỏi: Vì sao tắt `autocomplete` ở ISBN và mã thành viên?**
+
+Trả lời: Đây là mã định danh, không phải thông tin cá nhân; tắt gợi ý giảm việc chọn nhầm giá trị cũ trên máy dùng chung. Các trường tên/email vẫn bật `autocomplete` đúng ngữ nghĩa để dùng được tính năng điền tự động của trình duyệt. Đây không phải biện pháp bảo mật.
+
+**Hỏi: Accessibility đã làm gì?**
+
+Trả lời: Có skip link, label cho input, `aria-invalid` + `aria-describedby` khi lỗi, `role="alert"`/`aria-live` cho flash, focus vào lỗi đầu tiên, nav toggle có trạng thái `aria-expanded`, hỗ trợ Escape và `prefers-reduced-motion`. Chưa có báo cáo audit WCAG đầy đủ, nên chỉ nên nói là "cải thiện accessibility", không nên nói "đạt WCAG".
+
+**Hỏi: JavaScript có bắt buộc để dùng form không?**
+
+Trả lời: Không. Form vẫn submit và server vẫn validate khi JavaScript bị tắt; JS chỉ thêm trim, thông báo lỗi sớm và tương tác.
 
 **Hỏi: Vì sao không dùng Swing/JavaFX?**
 
@@ -893,6 +974,10 @@ Trả lời: Phải thừa nhận chương GUI chưa đáp ứng theo nghĩa des
 | JOIN | Sách + publisher/category; loan + copy/book/member | `JdbcBookDAO`, `JdbcLoanDAO` |
 | Transaction | `TransactionManager.begin/commit/rollback` | `util/TransactionManager.java` |
 | Lock | `SELECT ... FOR UPDATE` | `JdbcLoanDAO`, `JdbcBookCopyDAO`, `JdbcMemberDAO` |
+| Ràng buộc dữ liệu | 18 CHECK, 7 FK, NOT NULL cho trường bắt buộc | `schema.sql:22-104` |
+| Audit trigger | `loan_audit` + `log_loan_change()` + `trg_loans_audit` | `schema.sql:106-146` |
+| Index | 17 index `CREATE INDEX`: `LOWER(...)`, FK, partial unique active loan, audit | `schema.sql:148-172` |
+| Migration | `defense-upgrade.sql` idempotent, giữ dữ liệu cũ | `resources/db/defense-upgrade.sql` |
 | SQL Exception | `DataAccessException` + `SqlStateMapper` | `exception/`, `util/` |
 | ORM | Không dùng Hibernate/JPA | `pom.xml` |
 
@@ -985,7 +1070,7 @@ public static void rollback(Connection connection) {
 }
 ```
 
-Ràng buộc database, `schema.sql:69-85`:
+Ràng buộc database, `schema.sql:82-98`:
 
 ```sql
 CREATE TABLE loans (
@@ -1006,15 +1091,101 @@ CREATE TABLE loans (
 );
 ```
 
+Ví dụ ràng buộc dữ liệu bổ sung, `schema.sql:22-80` (đầy đủ trong file):
+
+```sql
+CREATE TABLE publishers (
+    publisher_id SERIAL PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT publishers_name_not_blank CHECK (btrim(name) <> '')
+);
+
+CREATE TABLE members (
+    member_id SERIAL PRIMARY KEY,
+    member_code VARCHAR(50) NOT NULL UNIQUE,
+    full_name VARCHAR(255) NOT NULL,
+    email VARCHAR(255),
+    status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'INACTIVE')),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT members_code_not_blank CHECK (btrim(member_code) <> ''),
+    CONSTRAINT members_full_name_not_blank CHECK (btrim(full_name) <> ''),
+    CONSTRAINT members_email_not_blank CHECK (email IS NULL OR btrim(email) <> ''),
+    CONSTRAINT members_email_format CHECK (
+        email IS NULL OR email ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'
+    )
+);
+```
+
+Audit trigger, `schema.sql:106-146`:
+
+```sql
+CREATE TABLE loan_audit (
+    audit_id BIGSERIAL PRIMARY KEY,
+    loan_id INTEGER NOT NULL,
+    action VARCHAR(10) NOT NULL CHECK (action IN ('INSERT', 'UPDATE', 'DELETE')),
+    old_status VARCHAR(20),
+    new_status VARCHAR(20),
+    old_return_date DATE,
+    new_return_date DATE,
+    changed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    changed_by TEXT NOT NULL DEFAULT current_user
+);
+
+CREATE OR REPLACE FUNCTION log_loan_change()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        INSERT INTO loan_audit (loan_id, action, old_status, new_status, old_return_date, new_return_date)
+        VALUES (NEW.loan_id, 'INSERT', NULL, NEW.status, NULL, NEW.return_date);
+        RETURN NEW;
+    ELSIF TG_OP = 'UPDATE' THEN
+        IF OLD.status IS DISTINCT FROM NEW.status
+                OR OLD.return_date IS DISTINCT FROM NEW.return_date THEN
+            INSERT INTO loan_audit (loan_id, action, old_status, new_status, old_return_date, new_return_date)
+            VALUES (NEW.loan_id, 'UPDATE', OLD.status, NEW.status, OLD.return_date, NEW.return_date);
+        END IF;
+        RETURN NEW;
+    ELSE
+        INSERT INTO loan_audit (loan_id, action, old_status, new_status, old_return_date, new_return_date)
+        VALUES (OLD.loan_id, 'DELETE', OLD.status, NULL, OLD.return_date, NULL);
+        RETURN OLD;
+    END IF;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_loans_audit
+    AFTER INSERT OR UPDATE OR DELETE ON loans
+    FOR EACH ROW EXECUTE FUNCTION log_loan_change();
+```
+
+Index tối ưu, `schema.sql:148-172`:
+
+```sql
+CREATE INDEX idx_books_isbn_lower ON books(LOWER(isbn));
+CREATE INDEX idx_members_code_lower ON members(LOWER(member_code));
+CREATE UNIQUE INDEX idx_loans_active_partial_unique ON loans(copy_id) WHERE return_date IS NULL;
+CREATE INDEX idx_loan_audit_loan_id_changed_at ON loan_audit(loan_id, changed_at DESC);
+```
+
+Migration cho database đang có dữ liệu, `defense-upgrade.sql:1-142`:
+
+```powershell
+psql -h 127.0.0.1 -p 5432 -U library_app -d library_db `
+  -v ON_ERROR_STOP=1 -f src/main/resources/db/defense-upgrade.sql
+```
+
+Script dùng `BEGIN`, `CREATE TABLE IF NOT EXISTS`, `DROP TRIGGER IF EXISTS`, `DO $$ ... $$` để kiểm tra constraint trước khi `ADD`, và `CREATE INDEX IF NOT EXISTS`; chạy lại không tạo trùng. Nếu dữ liệu cũ vi phạm constraint, transaction rollback và psql báo lỗi.
+
 ### 9.3 Luồng JDBC trong LMS
 
 ```text
 Browser
   -> Servlet Controller
-  -> Service (transaction)
+  -> Service (validation + transaction)
   -> DAO interface
   -> JDBC DAO (PreparedStatement, ResultSet)
-  -> PostgreSQL 16
+  -> PostgreSQL 16 (CHECK/FK, trigger audit, index)
 ```
 
 - Controller không viết SQL.
@@ -1023,6 +1194,11 @@ Browser
 - 9 DAO: Author, BookAuthor, BookCopy, Book, Category, Dashboard, Loan, Member, Publisher.
 - Mượn/trả dùng `SELECT ... FOR UPDATE` để khóa bản ghi trước khi kiểm tra trạng thái.
 - Các giá trị người dùng được bind qua `?`; không ghép trực tiếp input vào SQL.
+- CHECK/FK là lớp chặn cuối nếu Service bị bỏ qua hoặc có race condition; partial unique index `idx_loans_active_partial_unique` bảo đảm mỗi bản sao chỉ có tối đa một phiếu đang mượn.
+- Trigger `trg_loans_audit` ghi INSERT/UPDATE/DELETE của `loans` vào `loan_audit`; UPDATE chỉ ghi khi `status` hoặc `return_date` thay đổi.
+- `loan_audit.loan_id` cố ý không có FK tới `loans` để giữ lịch sử khi phiếu mượn bị xóa.
+- `schema.sql` dùng cho database mới (drop/create); `seed.sql` nạp dữ liệu demo; `defense-upgrade.sql` dùng một lần cho database đang có dữ liệu và có thể chạy lại.
+- Trigger và function viết bằng PL/pgSQL của PostgreSQL, không phải Java; Java chỉ gọi JDBC để đọc/ghi các bảng liên quan.
 
 ### 9.4 Câu hỏi giảng viên có thể hỏi
 
@@ -1054,6 +1230,30 @@ Trả lời: Không. Toàn bộ SQL viết tay bằng JDBC thuần; không có H
 
 Trả lời: `DataAccessException` giữ `SQLState`; `SqlStateMapper` phân biệt unique violation `23505`, foreign-key `23503`, check violation `23514` để trả thông báo phù hợp.
 
+**Hỏi: Service đã validate rồi, vì sao còn CHECK constraint?**
+
+Trả lời: Defense in depth. Service bảo vệ luồng ứng dụng; CHECK bảo vệ dữ liệu khi có script SQL, import, công cụ khác hoặc lỗi lập trình đi thẳng vào database. DB cũng là nơi kiểm tra cuối khi nhiều request chạy đồng thời.
+
+**Hỏi: Audit trigger có phải Java không?**
+
+Trả lời: Không. Đây là PL/pgSQL trong PostgreSQL (`log_loan_change`, `trg_loans_audit`). Java tương tác qua JDBC; không nên trình bày trigger như code Java.
+
+**Hỏi: Vì sao `loan_audit` không có khóa ngoại tới `loans`?**
+
+Trả lời: Để giữ lịch sử sau khi phiếu mượn bị xóa. Nếu có FK, xóa loan sẽ kéo theo hoặc chặn audit; bảng audit là append-only, không phụ thuộc sự tồn tại của loan hiện tại.
+
+**Hỏi: Trigger ghi những gì và có làm chậm không?**
+
+Trả lời: Ghi INSERT, UPDATE (chỉ khi `status`/`return_date` đổi), DELETE; mỗi thay đổi là một insert nhỏ vào `loan_audit`, có index cho truy vấn theo loan/thời gian. Đây là trade-off có chủ ý để có audit trail; với LMS quy mô nhỏ, chi phí chấp nhận được.
+
+**Hỏi: Chạy `defense-upgrade.sql` có mất dữ liệu không?**
+
+Trả lời: Không. Script chỉ thêm bảng/function/trigger/constraint/index, không drop bảng hay xóa dòng. Nếu dữ liệu cũ vi phạm constraint mới, transaction rollback và báo lỗi để xử lý trước; chạy lại an toàn.
+
+**Hỏi: Index nào chống mượn trùng?**
+
+Trả lời: `idx_loans_active_partial_unique` là unique index trên `loans(copy_id)` với điều kiện `return_date IS NULL`. Tầng ứng dụng vẫn dùng `FOR UPDATE`; index là lớp bảo vệ thứ hai nếu logic ứng dụng bị race.
+
 ---
 
 ## 10. Ma trận bằng chứng file → chương
@@ -1079,10 +1279,12 @@ Trả lời: `DataAccessException` giữ `SQLState`; `SqlStateMapper` phân bi�
 | `service/policy/LoanPolicy.java` | 2, 3 | Tính hạn trả, quá hạn |
 | `util/TransactionManager.java` | 6, 9 | Begin/commit/rollback/close |
 | `util/SqlStateMapper.java` | 6, 9 | Phân loại SQLState |
-| `resources/db/schema.sql` | 9 | Bảng, khóa ngoại, check constraint, index |
-| `WEB-INF/views/*.jsp` | 8 | 17 JSP, form, bảng, JSTL/EL |
-| `assets/js/app.js` | 8 | Event handling, validation phía client |
-| `assets/css/app.css` | 8 | Responsive, dark mode, print |
+| `resources/db/schema.sql` | 9 | Bảng, FK, 18 CHECK, audit trigger, 17 index (CREATE INDEX) |
+| `resources/db/seed.sql` | 9 | Dữ liệu demo; truncate cả `loan_audit` |
+| `resources/db/defense-upgrade.sql` | 9 | Migration idempotent cho database đang có dữ liệu |
+| `WEB-INF/views/*.jsp` | 8 | 17 JSP, form, bảng, JSTL/EL, ARIA |
+| `assets/js/app.js` | 8 | Event handling, validation, accessibility focus |
+| `assets/css/app.css` | 8 | Responsive, dark mode, print, skip link, reduced motion |
 
 ---
 
@@ -1094,10 +1296,15 @@ Trả lời: `DataAccessException` giữ `SQLState`; `SqlStateMapper` phân bi�
 | Debug/JUnit | Không có `src/test`, không có JUnit | Có thể demo breakpoint IDE và log; không nhận là có test tự động |
 | Lambda | 0 lần xuất hiện `->` | Chưa đáp ứng; có thể bổ sung bài tập riêng nếu được yêu cầu |
 | Stream API | 0 lần `.stream()` | Chưa đáp ứng |
-| File write | Không có `FileWriter`/`Files.write` | Chỉ có đọc file cấu hình; không nhận là có ghi file |
+| File write (Java) | Không có `FileWriter`/`Files.write` | Chỉ có đọc file cấu hình; không nhận là có ghi file |
 | Java Swing/JavaFX | Không có import | GUI là Web; nếu đề bắt buộc desktop thì chưa đáp ứng |
 | Console I/O | Không có `Scanner`/`System.out` | Basic I/O là HTTP request/JSP; không nhận là console app |
 | Unit test | Không có thư mục test | Đã chạy build và kiểm thử thủ công, nhưng không có JUnit trong repo |
+| Audit trigger | PL/pgSQL trong PostgreSQL | Trình bày là kỹ thuật database; không nhận là code Java |
+| Audit UI | Không có màn hình xem `loan_audit` | Chỉ kiểm tra bằng SQL; không nhận là có chức năng audit trên UI |
+| Automated test | Không có JUnit/CI; SQL đã test thủ công trên PostgreSQL tạm | Không nhận là test tự động; có thể demo lệnh `psql` kiểm tra constraint/trigger |
+| Accessibility audit | Có skip link/ARIA/focus; chưa có báo cáo axe/Lighthouse | Nói "cải thiện accessibility", không nói "đạt WCAG" |
+| Migration tự động | `start-local.cmd` không tự chạy `defense-upgrade.sql` | Phải chạy script một lần; không nói database tự nâng cấp |
 
 ### Những câu không nên nói
 
@@ -1107,20 +1314,23 @@ Trả lời: `DataAccessException` giữ `SQLState`; `SqlStateMapper` phân bi�
 - "Dự án có ghi file." → Sai, chỉ đọc file cấu hình.
 - "Dự án có `switch`." → Sai.
 - "Dự án có JUnit." → Sai, không có `src/test`.
+- "Audit trigger là code Java." → Sai, trigger/function là PL/pgSQL trong PostgreSQL.
+- "Database tự nâng cấp khi chạy `start-local.cmd`." → Sai, phải chạy `defense-upgrade.sql` một lần.
+- "Dự án đạt WCAG/accessibility đầy đủ." → Sai, mới có các cải tiến cơ bản và chưa audit bằng công cụ.
 
 ---
 
 ## 12. Kịch bản trình bày 5 phút
 
 1. **Tổng quan**: LMS là web app Java 17, Maven WAR, Tomcat 10.1, PostgreSQL 16.
-2. **Kiến trúc**: JSP → Servlet → Service → DAO → JDBC → PostgreSQL.
+2. **Kiến trúc**: JSP → Servlet → Service → DAO → JDBC → PostgreSQL (constraints, audit trigger, index).
 3. **OOP**: mở `Book`, `Member`, `Loan`; chỉ ra private field, constructor, getter/setter.
 4. **Kế thừa/interface**: mở `BaseServlet`, `BookDAO`, `JdbcBookDAO`, `BookServiceImpl`; giải thích polymorphism.
 5. **Exception/enum**: mở `ValidationException`, `BusinessRuleException`, `CopyStatus`; map lỗi sang HTTP 400/404/409/500.
 6. **Generic**: mở `Page<T>`; giải thích `Page<Book>`, `Page<Member>`, `Page<Loan>`.
-7. **GUI**: mở `books/list.jsp`, `books/form.jsp`, `app.js`; chỉ ra form, bảng, event, responsive.
-8. **JDBC**: mở `JdbcBookDAO`, `JdbcLoanDAO`, `TransactionManager`; giải thích `PreparedStatement`, `ResultSet`, transaction, `FOR UPDATE`.
-9. **Trung thực về khoảng trống**: nêu rõ không có `switch`, lambda, Swing/JavaFX, ghi file; giải thích đây là giới hạn phạm vi, không phải lỗi che giấu.
+7. **GUI**: mở `books/list.jsp`, `books/form.jsp`, `app.js`, `app.css`; chỉ ra form, bảng, event, responsive, skip link/ARIA và validation nhiều lớp.
+8. **JDBC**: mở `JdbcBookDAO`, `JdbcLoanDAO`, `TransactionManager`, `schema.sql`; giải thích `PreparedStatement`, `ResultSet`, transaction, `FOR UPDATE`, CHECK/FK, audit trigger và `defense-upgrade.sql`.
+9. **Trung thực về khoảng trống**: nêu rõ không có `switch`, lambda, Swing/JavaFX, ghi file; audit trigger là PL/pgSQL, migration phải chạy tay, chưa có JUnit/WCAG audit. Đây là giới hạn phạm vi, không phải lỗi che giấu.
 
 ---
 
@@ -1162,6 +1372,26 @@ Get-ChildItem 'src\main\java' -Recurse -Filter *.java |
 # Tìm PreparedStatement
 Get-ChildItem 'src\main\java\com\library\dao\jdbc' -Filter *.java |
     Select-String -Pattern 'PreparedStatement'
+
+# Kiểm tra cú pháp JavaScript
+node --check 'src\main\webapp\assets\js\app.js'
+
+# Kiểm tra trigger audit (sau khi áp schema)
+$env:PGPASSWORD = '<password>'
+psql -h 127.0.0.1 -p 5432 -U library_app -d library_db `
+    -c "SELECT tgname FROM pg_trigger WHERE tgrelid = 'loans'::regclass AND NOT tgisinternal;"
+
+# Kiểm tra CHECK constraint của members/loans
+psql -h 127.0.0.1 -p 5432 -U library_app -d library_db `
+    -c "SELECT conname, conrelid::regclass AS table_name FROM pg_constraint WHERE conname LIKE 'members_%' OR conname LIKE 'loans_%' ORDER BY 1;"
+
+# Kiểm tra index tìm kiếm/audit (15 idx_* + 2 ux_*)
+psql -h 127.0.0.1 -p 5432 -U library_app -d library_db `
+    -c "SELECT indexname FROM pg_indexes WHERE schemaname = 'public' AND (indexname LIKE 'idx_%' OR indexname LIKE 'ux_%') ORDER BY 1;"
+
+# Nâng cấp database đang có dữ liệu (chạy một lần, có thể chạy lại)
+psql -h 127.0.0.1 -p 5432 -U library_app -d library_db `
+    -v ON_ERROR_STOP=1 -f src/main/resources/db/defense-upgrade.sql
 ```
 
 ### Thống kê tại thời điểm audit
@@ -1177,6 +1407,10 @@ Get-ChildItem 'src\main\java\com\library\dao\jdbc' -Filter *.java |
 | Service interface | 4 |
 | Service implementation | 4 |
 | Enum | 3 |
+| CHECK constraint trong `schema.sql` | 18 |
+| Foreign key trong `schema.sql` | 7 |
+| `CREATE INDEX` trong `schema.sql` | 17 |
+| Trigger audit | 1 |
 | `for` | 15 |
 | `while` | 12 |
 | `break` | 1 |
@@ -1201,9 +1435,9 @@ Get-ChildItem 'src\main\java\com\library\dao\jdbc' -Filter *.java |
 
 LMS có nền tảng tốt cho 9 chương:
 
-- **Mạnh**: Java Overview, OOP, inheritance/interface, exception/enum, JDBC và transaction.
-- **Đáp ứng dạng Web**: GUI; chỉ đáp ứng nếu môn học chấp nhận JSP/HTML/CSS/JS thay cho Swing/JavaFX.
+- **Mạnh**: Java Overview, OOP, inheritance/interface, exception/enum, JDBC/transaction và lớp bảo vệ database (CHECK/FK, audit trigger, index).
+- **Đáp ứng dạng Web**: GUI; chỉ đáp ứng nếu môn học chấp nhận JSP/HTML/CSS/JS thay cho Swing/JavaFX. UI có thêm validation, skip link, ARIA và focus management nhưng chưa audit WCAG đầy đủ.
 - **Một phần**: Control Statements (thiếu `switch`, debug chưa có test) và Generic/Collection (có `Page<T>`, `ArrayList`, nhưng không có lambda/stream).
-- **Không có**: Java desktop GUI, ghi file, console I/O.
+- **Không có**: Java desktop GUI, ghi file, console I/O, JUnit/CI. Audit trigger là PL/pgSQL, không phải Java.
 
 Đây là bản đối chiếu trung thực để dùng khi ôn tập và bảo vệ. Không nên thêm code chỉ để "đủ chương"; nếu giảng viên yêu cầu phần còn thiếu, nên làm bài tập minh họa riêng hoặc bổ sung có kiểm soát, không ảnh hưởng nghiệp vụ LMS.

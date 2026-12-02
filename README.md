@@ -367,6 +367,14 @@ psql -h 127.0.0.1 -p 5432 -U library_app -d library_db -v ON_ERROR_STOP=1 -f src
 
 `schema.sql` tạo lại toàn bộ bảng; `seed.sql` xóa và nạp lại dữ liệu mẫu, chỉ dùng cho database demo/test.
 
+Nếu database đã có dữ liệu và không muốn chạy lại `schema.sql` (script này drop/create bảng), chạy migration defense một lần:
+
+```powershell
+psql -h 127.0.0.1 -p 5432 -U library_app -d library_db -v ON_ERROR_STOP=1 -f src/main/resources/db/defense-upgrade.sql
+```
+
+Migration chỉ thêm bảng `loan_audit`, trigger audit, CHECK constraint và index; giữ nguyên dữ liệu và có thể chạy lại. Nếu dữ liệu cũ vi phạm constraint mới, transaction rollback và psql báo lỗi để xử lý trước.
+
 ### 11.3 Biến môi trường
 
 | Biến | Ý nghĩa | Mặc định |

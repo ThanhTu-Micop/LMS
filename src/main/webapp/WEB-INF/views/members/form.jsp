@@ -33,6 +33,7 @@
             <input type="text" id="memberCode" name="memberCode"
                    class="form-control <c:if test='${not empty fieldErrors.memberCode}'>error</c:if>"
                    value="<c:out value='${member.memberCode}' default='' />" maxlength="50" required
+                   autocomplete="off" spellcheck="false"
                    <c:if test="${not empty fieldErrors.memberCode}">aria-invalid="true" aria-describedby="memberCode-error"</c:if>>
             <c:if test="${not empty fieldErrors.memberCode}"><p class="field-error" id="memberCode-error" role="alert"><c:out value="${fieldErrors.memberCode}" /></p></c:if>
         </div>
@@ -42,6 +43,7 @@
             <input type="text" id="fullName" name="fullName"
                    class="form-control <c:if test='${not empty fieldErrors.fullName}'>error</c:if>"
                    value="<c:out value='${member.fullName}' default='' />" maxlength="255" required
+                   autocomplete="name"
                    <c:if test="${not empty fieldErrors.fullName}">aria-invalid="true" aria-describedby="fullName-error"</c:if>>
             <c:if test="${not empty fieldErrors.fullName}"><p class="field-error" id="fullName-error" role="alert"><c:out value="${fieldErrors.fullName}" /></p></c:if>
         </div>
@@ -51,6 +53,7 @@
             <input type="email" id="email" name="email"
                    class="form-control <c:if test='${not empty fieldErrors.email}'>error</c:if>"
                    value="<c:out value='${member.email}' default='' />" maxlength="255"
+                   autocomplete="email" spellcheck="false"
                    <c:if test="${not empty fieldErrors.email}">aria-invalid="true" aria-describedby="email-error"</c:if>>
             <c:if test="${not empty fieldErrors.email}"><p class="field-error" id="email-error" role="alert"><c:out value="${fieldErrors.email}" /></p></c:if>
         </div>
