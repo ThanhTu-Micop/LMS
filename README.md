@@ -214,12 +214,12 @@ Sơ đồ đầy đủ: [`docs/diagrams/figure-2a-domain-model.svg`](docs/diagra
 
 `seed.sql` nạp:
 
-- 3 nhà xuất bản, 4 thể loại, 4 tác giả.
-- 4 sách, 8 bản sao.
-- 3 thành viên.
-- 3 phiếu mượn: một phiếu quá hạn, một phiếu đang hoạt động, một phiếu đã trả.
+- 20 nhà xuất bản, 12 thể loại, 30 tác giả.
+- 85 sách, 200 bản sao: 150 `AVAILABLE`, 30 `BORROWED`, 20 `MAINTENANCE`.
+- 30 thành viên: 25 `ACTIVE`, 5 `INACTIVE`.
+- 150 phiếu mượn: 30 `ACTIVE` (15 phiếu quá hạn) và 120 `RETURNED`.
 
-Ngày mượn trong seed được tính tương đối theo `CURRENT_DATE`, nên dữ liệu demo luôn có đủ các trạng thái cần trình bày.
+Ngày mượn trong seed được tính tương đối theo `CURRENT_DATE`, nên dữ liệu demo luôn có đủ phiếu quá hạn, đang mượn và đã trả. Trạng thái bản sao được suy ra từ phiếu mượn đang hoạt động để dashboard và danh sách sách luôn nhất quán.
 
 ## 7. Thiết kế lớp
 
