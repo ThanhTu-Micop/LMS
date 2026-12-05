@@ -30,7 +30,6 @@ import java.util.Optional;
 public class JdbcLoanDAO implements LoanDAO {
 
     private static final String STATUS_RETURNED = LoanStatus.RETURNED.name();
-    private static final String STATUS_ACTIVE = LoanStatus.ACTIVE.name();
 
     private static final String INSERT =
             "INSERT INTO loans (copy_id, member_id, loan_date, due_date, return_date, status) " +
